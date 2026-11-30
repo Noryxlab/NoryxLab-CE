@@ -316,7 +316,7 @@ func (h Handlers) CreateDataset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.isRegulatedClassification(req.Classification) && !h.regulatedDatasetsAvailable() {
-		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "HDS dataset management requires NoryxLab Enterprise Edition"})
+		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "managing regulated datasets requires NoryxLab Enterprise Edition"})
 		return
 	}
 	// Enregistrer de la donnee reglementee est une fonction de la matrice,
@@ -328,12 +328,12 @@ func (h Handlers) CreateDataset(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.isRegulatedClassification(req.Classification) && strings.TrimSpace(req.OwnerID) == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "a health dataset belongs to an organization: name one as its owner",
+			"error": "a regulated dataset belongs to an organization: name one as its owner",
 		})
 		return
 	}
 	if req.Provider == "minio" && h.isRegulatedClassification(req.Classification) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "HDS datasets must use a dedicated external S3 connection"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "a regulated dataset must use a dedicated external S3 connection, not the platform's own store"})
 		return
 	}
 	if req.Provider != "minio" {
@@ -1183,7 +1183,7 @@ func (h Handlers) DownloadDatasetObjects(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if h.isRegulatedClassification(item.Classification) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "HDS dataset ZIP download is disabled"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "bulk download of a regulated dataset is refused"})
 		return
 	}
 	if h.localDownloadBlocked() {
@@ -1263,7 +1263,7 @@ func (h Handlers) CreateDatasetObjectDownloadURL(w http.ResponseWriter, r *http.
 		return
 	}
 	if h.isRegulatedClassification(item.Classification) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "direct HDS dataset download is disabled"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "direct download of a regulated dataset is refused"})
 		return
 	}
 	// The one that matters most: a presigned URL leaves the platform's reach
@@ -1704,7 +1704,7 @@ func (h Handlers) DeleteDataset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.isRegulatedClassification(item.Classification) && !h.isGlobalAdmin(identity) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "global admin role required to delete an HDS dataset"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "global admin role required to delete a regulated dataset"})
 		return
 	}
 	if h.runtime != nil && strings.TrimSpace(item.Bucket) != "" {

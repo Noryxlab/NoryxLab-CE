@@ -903,7 +903,7 @@ export const en: Translations = {
     classificationStandard: "Standard",
     classificationHds: "Health data (HDS)",
     classificationHint:
-      "HDS classification restricts preview, download and export.",
+      "HDS level restricts preview, download and export.",
     ownerOrganizationLabel: "Owning organization",
     ownerOrganizationPlaceholder: "Choose an organization",
     hdsWarning:

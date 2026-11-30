@@ -926,11 +926,11 @@ export const fr = {
     classificationStandard: "Standard",
     classificationHds: "Données de santé (HDS)",
     classificationHint:
-      "La classification HDS restreint l’aperçu, le téléchargement et l’export.",
+      "Un niveau réglementé restreint l’aperçu, le téléchargement et l’export. Tous les niveaux réglementés reçoivent aujourd’hui le même régime : le niveau nomme votre politique, il ne la gradue pas encore.",
     ownerOrganizationLabel: "Organisation propriétaire",
     ownerOrganizationPlaceholder: "Choisir une organisation",
     hdsWarning:
-      "La création et l’attribution de datasets HDS sont réservées aux administrateurs. L’aperçu est limité et le téléchargement direct est désactivé.",
+      "Un dataset réglementé appartient à une organisation, vit sur une connexion S3 dédiée — jamais sur le stockage de la plateforme — et son téléchargement direct est refusé.",
     endpointLabel: "Adresse du service S3",
     bucketLabel: "Nom du bucket",
     prefixHint: "Restreint le dataset à un sous-dossier du bucket.",
