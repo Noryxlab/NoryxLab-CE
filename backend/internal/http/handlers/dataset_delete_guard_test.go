@@ -58,7 +58,7 @@ func TestUnDatasetHdsNePerdJamaisSesObjetsAvecSonEnregistrement(t *testing.T) {
 		},
 	} {
 		t.Run(cas.nom, func(t *testing.T) {
-			if got := datasetObjectsFollowTheRegistration(cas.item); got != cas.attendu {
+			if got := datasetObjectsFollowTheRegistration(niveauxLivres(), cas.item); got != cas.attendu {
 				t.Fatalf("%s: provider=%q classification=%q bucket=%q -> %v, attendu %v",
 					cas.nom, cas.item.Provider, cas.item.Classification, cas.item.Bucket, got, cas.attendu)
 			}

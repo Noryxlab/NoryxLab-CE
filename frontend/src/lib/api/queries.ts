@@ -54,6 +54,7 @@ export const qk = {
   agentMandates: (teamId: string) =>
     ["agent-teams", teamId, "mandates"] as const,
   hardwareTiers: ["hardware-tiers"] as const,
+  classifications: ["classifications"] as const,
   preferences: ["user", "preferences"] as const,
   organizations: ["organizations"] as const,
   projectVariables: (projectId: string) =>
@@ -314,6 +315,29 @@ export const useHardwareTiers = () =>
     queryFn: platformApi.hardwareTiers,
     staleTime: 600_000,
   });
+
+/** Le schema de classification de l'installation (ADR-061).
+ *
+ *  Charge une fois et garde longtemps : il change quand un administrateur
+ *  l'edite, c'est-a-dire rarement. Chaque ecran qui affiche un dataset s'en
+ *  sert pour deux choses - nommer le niveau avec le mot du client, et savoir
+ *  s'il est reglemente - au lieu de refaire `classification === 'hds'`, qui
+ *  rendait chaque ecran aveugle a tout niveau ajoute. */
+export const useClassifications = () =>
+  useQuery({
+    queryKey: qk.classifications,
+    queryFn: platformApi.classifications,
+    staleTime: 600_000,
+  });
+
+/** Repond « ce niveau est-il reglemente ? » sans que l'ecran ait a connaitre
+ *  le vocabulaire. Faux tant que le schema n'est pas charge : un ecran ne
+ *  doit pas annoncer une protection qu'il n'a pas encore verifiee. */
+export const useIsRegulated = () => {
+  const schema = useClassifications();
+  return (key: string | undefined) =>
+    Boolean(schema.data?.items.some((level) => level.key === key && level.regulated));
+};
 
 /** Polled while the build is still running, so somebody watching a rebuild
  *  sees it progress rather than a frozen panel. */

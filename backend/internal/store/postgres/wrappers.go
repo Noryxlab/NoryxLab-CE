@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"encoding/json"
+	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
 	"time"
 
 	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/access"
@@ -499,4 +500,13 @@ func (s *ProjectVariableStore) Upsert(item projectvar.Variable) error {
 }
 func (s *ProjectVariableStore) Delete(projectID, name string) error {
 	return s.Store.DeleteProjectVariable(projectID, name)
+}
+
+type ClassificationStore struct{ *Store }
+
+func (s *ClassificationStore) List() ([]classification.Level, error) {
+	return s.Store.ListClassifications()
+}
+func (s *ClassificationStore) Upsert(level classification.Level) error {
+	return s.Store.UpsertClassification(level)
 }

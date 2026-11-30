@@ -68,7 +68,7 @@ func (h Handlers) projectHoldsRegulatedDataNamed(projectID string) string {
 				if err != nil || !found {
 					continue
 				}
-				if strings.EqualFold(strings.TrimSpace(item.Classification), "hds") {
+				if h.isRegulatedClassification(item.Classification) {
 					return item.Name
 				}
 			}
@@ -109,5 +109,5 @@ func (h Handlers) ontologyReadsRegulatedData(ontology ontologydomain.Ontology) b
 	if err != nil || !found {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(item.Classification), "hds")
+	return h.isRegulatedClassification(item.Classification)
 }

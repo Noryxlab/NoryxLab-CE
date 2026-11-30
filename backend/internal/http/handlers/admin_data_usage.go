@@ -256,7 +256,7 @@ func (h Handlers) buildDataUsageReport(includeRows bool) (dataUsageReport, error
 	})
 	hds := 0
 	for _, d := range datasets {
-		if strings.EqualFold(d.Classification, "hds") {
+		if h.isRegulatedClassification(d.Classification) {
 			hds++
 		}
 	}

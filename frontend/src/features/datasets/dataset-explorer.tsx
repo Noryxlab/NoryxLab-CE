@@ -31,7 +31,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
-import { useDatasetObjects, useDatasetUsage, useVersion, qk, useInvalidate } from '@/lib/api/queries';
+import { useDatasetObjects, useDatasetUsage, useVersion, qk, useInvalidate, useIsRegulated} from '@/lib/api/queries';
 import { datasetsApi } from '@/lib/api/endpoints';
 import { moveTarget } from './move-target';
 import { getAuthHeaders } from '@/lib/api/client';
@@ -181,6 +181,7 @@ function UploadDialog({
 }
 
 export function DatasetExplorer({ dataset }: { dataset: Dataset }) {
+  const isRegulated = useIsRegulated();
   const t = useT();
   const { locale } = useI18n();
   const toast = useToast();
@@ -266,7 +267,7 @@ export function DatasetExplorer({ dataset }: { dataset: Dataset }) {
   }
 
   const { data: version } = useVersion();
-  const isHds = dataset.classification === 'hds';
+  const isHds = isRegulated(dataset.classification);
   /* Deux raisons distinctes de ne pas proposer le telechargement, et il faut
      les garder separees : la classification du dataset, et un reglage de la
      plateforme entiere. Les confondre dirait « HDS » a un utilisateur d'un

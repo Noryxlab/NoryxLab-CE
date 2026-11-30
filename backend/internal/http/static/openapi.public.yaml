@@ -40,6 +40,39 @@ components:
       bearerFormat: JWT
 
   schemas:
+    ClassificationLevel:
+      type: object
+      properties:
+        key:
+          type: string
+          description: What a dataset stores and the API speaks. Stable.
+          example: c4-secret
+        label:
+          type: string
+          description: What a person reads, in the installation's own words.
+          example: C4 — Secret
+        regulated:
+          type: boolean
+          description: >
+            The only property the platform enforces. True means every rule
+            written for regulated data applies to this level.
+        description:
+          type: string
+        position:
+          type: integer
+          description: Display order, most sensitive first.
+    ClassificationListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassificationLevel'
+        singleRegime:
+          type: boolean
+          description: >
+            True while every regulated level receives identical rules. The
+            level names a policy; it does not grade it yet.
     Attestation:
       type: object
       properties:
@@ -2770,6 +2803,28 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/classifications:
+    get:
+      tags: [Platform]
+      summary: The classification levels this installation has declared
+      description: >
+        The installation's own vocabulary for how sensitive its data is, and
+        the one property the platform enforces on each level. Every screen
+        that shows a dataset needs it: to label the level, and to know whether
+        it is regulated. `singleRegime` is true while every regulated level
+        receives the same rules - the level names a policy, it does not yet
+        grade it.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The declared levels, most sensitive first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassificationListResponse'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
   /api/v1/datasets:
     get:
       tags: [Datasets]

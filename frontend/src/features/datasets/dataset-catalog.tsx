@@ -33,7 +33,8 @@ import {
   useDatasetUsage,
   useOrganizations,
   qk,
-  useInvalidate, useCan } from '@/lib/api/queries';
+  useInvalidate, useCan,
+  useClassifications, useIsRegulated} from '@/lib/api/queries';
 import { datasetsApi, deletionCostApi } from '@/lib/api/endpoints';
 import { useI18n, useT } from '@/lib/i18n';
 import { formatBytes, formatNumber, formatRelative } from '@/lib/format';
@@ -51,9 +52,13 @@ function CreateDatasetSheet({
   const toast = useToast();
   const invalidate = useInvalidate();
   const can = useCan();
+  // Le vocabulaire de cette installation, pour la liste deroulante et pour
+  // savoir si le niveau choisi demande une organisation proprietaire.
+  const classifications = useClassifications();
+  const isRegulated = useIsRegulated();
 
   const [mode, setMode] = React.useState<'local' | 'external'>('local');
-  const [classification, setClassification] = React.useState('non-hds');
+  const [classification, setClassification] = React.useState('standard');
   // Une donnee reglementee appartient a une organisation, jamais a une
   // personne : la plateforme le refuse desormais, et le formulaire demande
   // laquelle plutot que de laisser l'enregistrement echouer.
@@ -85,7 +90,7 @@ function CreateDatasetSheet({
   const valid =
     Boolean(name.trim()) &&
     (mode === 'local' || bucket.trim()) &&
-    (classification !== 'hds' || Boolean(ownerId));
+    (!isRegulated(classification) || Boolean(ownerId));
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -93,7 +98,7 @@ function CreateDatasetSheet({
         name: name.trim(),
         description: description.trim(),
         classification,
-        ...(classification === 'hds' ? { ownerId } : {}),
+        ...(isRegulated(classification) ? { ownerId } : {}),
         ...(mode === 'external'
           ? {
               provider: 's3',
@@ -177,15 +182,15 @@ function CreateDatasetSheet({
                 <Select
                   value={classification}
                   onValueChange={setClassification}
-                  options={[
-                    { value: 'non-hds', label: t('datasets.classificationStandard') },
-                    { value: 'hds', label: t('datasets.classificationHds') },
-                  ]}
+                  options={(classifications.data?.items ?? []).map((level) => ({
+                    value: level.key,
+                    label: level.label,
+                  }))}
                 />
               </Field>
             ) : null}
 
-            {classification === 'hds' ? (
+            {isRegulated(classification) ? (
               <>
                 <Field label={t('datasets.ownerOrganizationLabel')} required>
                   <Select
@@ -543,6 +548,7 @@ export function DatasetCatalog({
   selectedId: string | null;
   onSelect: (datasetId: string | null) => void;
 }) {
+  const isRegulated = useIsRegulated();
   const t = useT();
   const can = useCan();
   const { locale } = useI18n();
@@ -618,7 +624,7 @@ export function DatasetCatalog({
       header: t('datasets.classification'),
       sortValue: (dataset) => dataset.classification,
       cell: (dataset) =>
-        dataset.classification === 'hds' ? (
+        isRegulated(dataset.classification) ? (
           <Badge tone="warning">{t('datasets.classificationHds')}</Badge>
         ) : (
           <Badge tone="outline">{t('datasets.classificationStandard')}</Badge>

@@ -963,6 +963,26 @@ func migrationStatements() []string {
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_storage_endpoints_purpose ON storage_endpoints (purpose)`,
 		`CREATE INDEX IF NOT EXISTS idx_storage_endpoints_classification ON storage_endpoints (classification)`,
+		// Le vocabulaire de l'installation pour la sensibilite de ses donnees
+		// (ADR-061). Une seule propriete est appliquee - `regulated` - et
+		// l'etiquette est le mot du client.
+		//
+		// Pas de suppression : un niveau deja utilise nomme des datasets, des
+		// manifestes d'instantane et des lignes d'audit. Le retirer laisserait
+		// ces lignes pointer sur un mot que personne ne resout, et l'ecran ne
+		// saurait plus dire pourquoi un montage est passe en lecture seule.
+		`CREATE TABLE IF NOT EXISTS data_classifications (
+			key TEXT PRIMARY KEY,
+			label TEXT NOT NULL,
+			regulated BOOLEAN NOT NULL DEFAULT FALSE,
+			description TEXT NOT NULL DEFAULT '',
+			position INT NOT NULL DEFAULT 50
+		)`,
+		// "non-hds" voulait dire "aucune regle". Il devient "standard" : le
+		// mot ne doit pas sonner protege, puisque c'est exactement la
+		// categorie que la regle de co-montage passe en lecture seule.
+		`UPDATE datasets SET classification='standard' WHERE classification='non-hds'`,
+		`ALTER TABLE datasets ALTER COLUMN classification SET DEFAULT 'standard'`,
 		`CREATE TABLE IF NOT EXISTS platform_health_events (
 			id TEXT PRIMARY KEY,
 			key TEXT NOT NULL,
@@ -1217,6 +1237,12 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	if _, err := s.db.ExecContext(ctx, `ALTER TABLE user_secrets ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ NULL`); err != nil {
+		return err
+	}
+	// Le vocabulaire livre, sur une installation qui n'en a aucun. Pas un
+	// upsert : un administrateur qui a renomme un niveau ou en a retire un ne
+	// doit pas retrouver son choix defait au redemarrage suivant.
+	if err := s.SeedClassifications(); err != nil {
 		return err
 	}
 	return nil

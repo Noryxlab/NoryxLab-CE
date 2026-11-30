@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
 	"log"
 	"net/http"
 	"strings"
@@ -95,7 +96,7 @@ func (h Handlers) scanRegulatedCopies(ctx context.Context) regulatedCopyReport {
 		log.Printf("regulated copy scan: cannot list datasets: %v", err)
 		return report
 	}
-	regulated, open := splitByRegulation(items)
+	regulated, open := splitByRegulation(h.classifications(), items)
 	if len(regulated) == 0 || len(open) == 0 {
 		return report
 	}
@@ -225,12 +226,12 @@ func (h Handlers) coMountedPairs(regulated, open []dataset.Dataset) []coMountedP
 
 // splitByRegulation keeps only what can be read: a dataset with no bucket is
 // a declaration, not storage.
-func splitByRegulation(items []dataset.Dataset) (regulated, open []dataset.Dataset) {
+func splitByRegulation(levels classification.Set, items []dataset.Dataset) (regulated, open []dataset.Dataset) {
 	for _, item := range items {
 		if strings.TrimSpace(item.Bucket) == "" {
 			continue
 		}
-		if strings.EqualFold(strings.TrimSpace(item.Classification), "hds") {
+		if levels.IsRegulated(item.Classification) {
 			regulated = append(regulated, item)
 			continue
 		}

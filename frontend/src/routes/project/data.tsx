@@ -24,6 +24,7 @@ import {
   useRepositories,
   qk,
   useInvalidate,
+  useIsRegulated,
 } from '@/lib/api/queries';
 import { projectsApi } from '@/lib/api/endpoints';
 import { useI18n, useT } from '@/lib/i18n';
@@ -102,6 +103,7 @@ function AttachBar<T extends { id: string; name: string }>({
 }
 
 export function ProjectDataPage() {
+  const isRegulated = useIsRegulated();
   const t = useT();
   const { locale } = useI18n();
   const navigate = useNavigate();
@@ -186,7 +188,7 @@ export function ProjectDataPage() {
       id: 'classification',
       header: t('datasets.classification'),
       cell: (dataset) =>
-        dataset.classification === 'hds' ? (
+        isRegulated(dataset.classification) ? (
           <Badge tone="warning">{t('datasets.classificationHds')}</Badge>
         ) : (
           <Badge tone="outline">{t('datasets.classificationStandard')}</Badge>

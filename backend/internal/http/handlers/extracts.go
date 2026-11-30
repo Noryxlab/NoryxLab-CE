@@ -567,7 +567,7 @@ func (h Handlers) AttachProjectExtract(w http.ResponseWriter, r *http.Request) {
 	if classification, err := h.extractSourceClassification(item.OntologyID); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read what this extract is drawn from"})
 		return
-	} else if classification == "hds" && !h.requireCapability(w, identity, platformrole.AttachRegulatedData) {
+	} else if h.isRegulatedClassification(classification) && !h.requireCapability(w, identity, platformrole.AttachRegulatedData) {
 		// Drawn from regulated data: the matrix says who attaches it (ADR-051).
 		// The administrator row carries the box; an installation ticks it on
 		// a row of its own for the people who answer for the data.

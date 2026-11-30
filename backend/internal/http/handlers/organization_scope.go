@@ -130,7 +130,7 @@ func (h Handlers) teamAdditionIsAnEscalation(teamID string) string {
 		return "the datasets this team holds cannot be read right now; try again"
 	}
 	for _, item := range items {
-		if !strings.EqualFold(strings.TrimSpace(item.Classification), "hds") {
+		if !h.isRegulatedClassification(item.Classification) {
 			continue
 		}
 		if strings.EqualFold(strings.TrimSpace(item.OwnerType), "team") &&

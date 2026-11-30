@@ -67,23 +67,23 @@ func TestAnOrdinaryRefusalNamesTheRoleAndNotTheEdition(t *testing.T) {
 // which personal ownership takes away rather than confers - and it removed the
 // access every other member of that organization held through it.
 func TestRegulatedDataCannotBeOwnedByAPerson(t *testing.T) {
-	if ownerAllowedForClassification("hds", "user") {
+	if ownerAllowedForClassification(niveauxLivres(), "hds", "user") {
 		t.Error("a health dataset was handed to a person")
 	}
-	if !ownerAllowedForClassification("hds", "organization") {
+	if !ownerAllowedForClassification(niveauxLivres(), "hds", "organization") {
 		t.Error("an organization was refused its own health dataset")
 	}
 	// Case and spacing are how these values arrive from a form, not a reason
 	// for the rule to stop applying.
-	if ownerAllowedForClassification(" HDS ", " User ") {
+	if ownerAllowedForClassification(niveauxLivres(), " HDS ", " User ") {
 		t.Error("the rule was escaped by spacing")
 	}
 
 	// Ordinary data keeps belonging to whoever registered it.
-	if !ownerAllowedForClassification("non-hds", "user") {
+	if !ownerAllowedForClassification(niveauxLivres(), "non-hds", "user") {
 		t.Error("an ordinary dataset was refused a personal owner")
 	}
-	if !ownerAllowedForClassification("", "user") {
+	if !ownerAllowedForClassification(niveauxLivres(), "", "user") {
 		t.Error("an unclassified dataset was refused a personal owner")
 	}
 }

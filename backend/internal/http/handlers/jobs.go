@@ -300,7 +300,7 @@ func (h Handlers) launchJob(w http.ResponseWriter, r *http.Request, identity aut
 	reglementes := 0
 	for _, item := range attachedDatasets {
 		montes = append(montes, item.Name)
-		if strings.EqualFold(item.Classification, "hds") {
+		if h.isRegulatedClassification(item.Classification) {
 			reglementes++
 		}
 	}

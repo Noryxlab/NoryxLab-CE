@@ -72,6 +72,7 @@ func main() {
 	var agentTeamStore store.AgentTeamStore
 	var workflowStore store.WorkflowStore
 	var storageEndpointStore store.StorageEndpointStore = memory.NewStorageEndpointStore()
+	var classificationStore store.ClassificationStore = memory.NewClassificationStore()
 
 	if strings.EqualFold(cfg.StoreBackend, "postgres") {
 		pg, err := openPostgresWaitingForIt(postgres.Config{
@@ -138,6 +139,7 @@ func main() {
 			agentTeamStore = &postgres.AgentTeamStore{Store: pg}
 			workflowStore = &postgres.WorkflowStore{Store: pg}
 			storageEndpointStore = &postgres.StorageEndpointStore{Store: pg}
+			classificationStore = &postgres.ClassificationStore{Store: pg}
 			log.Printf("postgres store backend enabled")
 		}
 	}
@@ -226,6 +228,7 @@ func main() {
 		rbacPolicyStore,
 		backupRunStore,
 		storageEndpointStore,
+		classificationStore,
 		runtime,
 		verifier,
 		keycloakClient,

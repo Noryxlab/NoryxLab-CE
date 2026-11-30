@@ -1,6 +1,7 @@
 package dataset
 
 import (
+	classificationpkg "github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
 	"strings"
 	"time"
 
@@ -68,10 +69,13 @@ func New(ownerUserID, name, description, bucket, prefix, provider, classificatio
 	if provider == "" {
 		provider = "minio"
 	}
-	classification = strings.ToLower(strings.TrimSpace(classification))
-	if classification != "hds" {
-		classification = "non-hds"
-	}
+	// Le niveau est normalise, pas ecrase. Cette fonction ecrivait
+	// `if classification != "hds" { classification = "non-hds" }`, ce qui
+	// faisait du champ un booleen deguise en chaine : une installation ne
+	// pouvait pas stocker "C4", non parce qu'on l'interdisait mais parce
+	// qu'on le reecrivait. Le refus d'un niveau non declare appartient au
+	// handler, qui connait le schema ; ici on nettoie. ADR-061.
+	classification = classificationpkg.Normalise(classification)
 	return Dataset{
 		ID:               uuid.NewString(),
 		OwnerUserID:      strings.TrimSpace(ownerUserID),

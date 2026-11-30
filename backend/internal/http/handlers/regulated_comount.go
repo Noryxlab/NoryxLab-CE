@@ -1,6 +1,10 @@
 package handlers
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
+)
 
 // What a workload may write while it also reads regulated data.
 //
@@ -49,12 +53,12 @@ const readOnlyReasonRegulatedCoMount = "regulated-co-mount"
 // in the unclassified datasets of the same project, and it is what makes
 // handing this box out defensible. Prevention for everybody, detection for
 // those who were given the room to work.
-func applyRegulatedCoMountRule(items []workspaceAttachedDataset, exempt bool) []workspaceAttachedDataset {
-	if exempt || !anyRegulatedDataset(items) {
+func applyRegulatedCoMountRule(levels classification.Set, items []workspaceAttachedDataset, exempt bool) []workspaceAttachedDataset {
+	if exempt || !anyRegulatedDataset(levels, items) {
 		return items
 	}
 	for index := range items {
-		if items[index].isRegulated() || items[index].ReadOnly {
+		if items[index].isRegulated(levels) || items[index].ReadOnly {
 			continue
 		}
 		items[index].ReadOnly = true

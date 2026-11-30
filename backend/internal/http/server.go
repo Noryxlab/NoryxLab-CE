@@ -183,6 +183,9 @@ func NewServer(cfg config.Config, h handlers.Handlers) *http.Server {
 	mux.HandleFunc("POST /api/v1/secrets", h.UpsertSecret)
 	mux.HandleFunc("GET /api/v1/secrets/{name}", h.GetSecret)
 	mux.HandleFunc("DELETE /api/v1/secrets/{name}", h.DeleteSecret)
+	// Le vocabulaire de cette installation pour la sensibilite de ses
+	// donnees : tout ecran qui affiche un dataset en a besoin (ADR-061).
+	mux.HandleFunc("GET /api/v1/classifications", h.ListClassifications)
 	mux.HandleFunc("GET /api/v1/datasets", h.ListDatasets)
 	mux.HandleFunc("GET /api/v1/datasets/{datasetID}", h.GetDataset)
 	mux.HandleFunc("POST /api/v1/datasets", h.CreateDataset)

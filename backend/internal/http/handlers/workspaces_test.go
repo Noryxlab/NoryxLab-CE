@@ -351,10 +351,10 @@ func TestTheWorkspaceDoesNotOfferTheContainersHomeAsAFolder(t *testing.T) {
 // never read it. Withholding the endpoint and the token is.
 func TestRegulatedDataIsRecognisedWhateverTheSpelling(t *testing.T) {
 	ordinary := []workspaceAttachedDataset{{Name: "testdataset", Classification: "non-hds"}}
-	if anyRegulatedDataset(ordinary) {
+	if anyRegulatedDataset(niveauxLivres(), ordinary) {
 		t.Error("an ordinary dataset must not withhold the assistant")
 	}
-	if anyRegulatedDataset(nil) {
+	if anyRegulatedDataset(niveauxLivres(), nil) {
 		t.Error("a workspace with no dataset must not withhold the assistant")
 	}
 
@@ -365,7 +365,7 @@ func TestRegulatedDataIsRecognisedWhateverTheSpelling(t *testing.T) {
 			{Name: "testdataset", Classification: "non-hds"},
 			{Name: "hds-for", Classification: label},
 		}
-		if !anyRegulatedDataset(mixed) {
+		if !anyRegulatedDataset(niveauxLivres(), mixed) {
 			t.Errorf("classification %q was not recognised as regulated", label)
 		}
 	}

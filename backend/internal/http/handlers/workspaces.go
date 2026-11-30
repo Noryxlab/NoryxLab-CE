@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
 	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/platformrole"
 	"log"
 	"net"
@@ -84,22 +85,32 @@ type workspaceAttachedDataset struct {
 	// right was not the cause. Empty means the right decided, which is the
 	// ordinary case and needs no explanation.
 	ReadOnlyReason string
-	// Classification carries the dataset's own label - "hds" for regulated
-	// health data - so a decision about what may touch it can be taken where
-	// the workspace is assembled rather than inferred from a bucket name.
+	// Classification carries the dataset's own level - whatever word the
+	// installation declared for it - so a decision about what may touch it
+	// can be taken where the workspace is assembled rather than inferred
+	// from a bucket name.
 	Classification string
 }
 
-// isRegulated reports whether this dataset is health data the installation has
-// labelled as such.
-func (d workspaceAttachedDataset) isRegulated() bool {
-	return strings.EqualFold(strings.TrimSpace(d.Classification), "hds")
+// isRegulated reports whether this dataset carries a level the installation
+// has declared regulated.
+//
+// It used to compare to the literal "hds", which made every rule in the
+// platform a rule about health data. The apparatus was never that: it is
+// about a boundary an installation decided to hold, and health was the first
+// one we were asked for. ADR-061.
+//
+// The set comes from the caller because this type is assembled before the
+// handlers are reachable; passing it in keeps the decision in one place
+// instead of handing this struct a database.
+func (d workspaceAttachedDataset) isRegulated(levels classification.Set) bool {
+	return levels.IsRegulated(d.Classification)
 }
 
 // anyRegulatedDataset answers the question the assistant has to be refused on.
-func anyRegulatedDataset(datasets []workspaceAttachedDataset) bool {
+func anyRegulatedDataset(levels classification.Set, datasets []workspaceAttachedDataset) bool {
 	for _, dataset := range datasets {
-		if dataset.isRegulated() {
+		if dataset.isRegulated(levels) {
 			return true
 		}
 	}
@@ -759,7 +770,7 @@ func (h Handlers) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to create developer assistant token"})
 			return
 		}
-		if anyRegulatedDataset(attachedDatasets) && strings.TrimSpace(continueConfig) != "" {
+		if anyRegulatedDataset(h.classifications(), attachedDatasets) && strings.TrimSpace(continueConfig) != "" {
 			// Recorded on every launch, so the exposure is countable rather than
 			// remembered. An audit asking how often this happened has an answer.
 			log.Printf("workspace %s: assistant enabled with regulated data mounted; model endpoint is outside the site", record.ID)
@@ -956,7 +967,7 @@ func (h Handlers) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
 	reglementes := 0
 	for _, item := range attachedDatasets {
 		montes = append(montes, item.Name)
-		if strings.EqualFold(item.Classification, "hds") {
+		if h.isRegulatedClassification(item.Classification) {
 			reglementes++
 		}
 	}
@@ -1181,7 +1192,7 @@ func (h Handlers) resolveProjectWorkspaceResources(projectID string, identity au
 	// goes through it: see regulated_comount.go. The exemption is read here,
 	// the only place that knows whose workload this is.
 	exempt := h.can(identity, platformrole.WriteBesideRegulatedData)
-	return attachedRepos, applyRegulatedCoMountRule(attachedDatasets, exempt), nil
+	return attachedRepos, applyRegulatedCoMountRule(h.classifications(), attachedDatasets, exempt), nil
 }
 
 func nodeReachableKubernetesServiceEndpoint(endpoint string, lookupHost func(string) ([]string, error)) (string, error) {

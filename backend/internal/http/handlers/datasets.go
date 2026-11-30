@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	classificationpkg "github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
 	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/platformrole"
 	"github.com/Noryxlab/NoryxLab-CE/backend/internal/objectstore"
 	"io"
@@ -215,7 +216,7 @@ func (h Handlers) canSeeDataset(item dataset.Dataset, identity auth.Identity) bo
 }
 
 func (h Handlers) datasetAvailableInEdition(item dataset.Dataset) bool {
-	return item.Classification != "hds" || h.hdsDatasetsAvailable()
+	return !h.isRegulatedClassification(item.Classification) || h.regulatedDatasetsAvailable()
 }
 
 func (h Handlers) featureEnabled(feature string) bool {
@@ -248,7 +249,7 @@ func (h Handlers) canManageDatasetAccess(item dataset.Dataset, identity auth.Ide
 	if !h.datasetAvailableInEdition(item) {
 		return false
 	}
-	if item.Classification == "hds" {
+	if h.isRegulatedClassification(item.Classification) {
 		return h.isGlobalAdmin(identity)
 	}
 	return h.canAdministerDataset(item, identity)
@@ -303,10 +304,18 @@ func (h Handlers) CreateDataset(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "provider must be minio or s3"})
 		return
 	}
-	if req.Classification != "hds" {
-		req.Classification = "non-hds"
+	// Un niveau que le schema ne declare pas est refuse, et non ramene au
+	// niveau sans regle. Retrograder en silence donnerait a l'appelant une
+	// etiquette qui ne promet rien alors qu'il en demandait une qui promet -
+	// et personne ne verrait l'ecart. ADR-061.
+	req.Classification = normaliseClassification(req.Classification)
+	if !h.classificationDeclared(req.Classification) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "unknown classification level: " + req.Classification,
+		})
+		return
 	}
-	if req.Classification == "hds" && !h.hdsDatasetsAvailable() {
+	if h.isRegulatedClassification(req.Classification) && !h.regulatedDatasetsAvailable() {
 		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "HDS dataset management requires NoryxLab Enterprise Edition"})
 		return
 	}
@@ -314,16 +323,16 @@ func (h Handlers) CreateDataset(w http.ResponseWriter, r *http.Request) {
 	// plus un droit fige sur le role d'annuaire : une installation la confie
 	// a un data steward nomme par une ligne a elle, sans lui donner la
 	// plateforme. L'administrateur la detient toujours.
-	if req.Classification == "hds" && !h.requireCapability(w, identity, platformrole.RegisterRegulatedDataset) {
+	if h.isRegulatedClassification(req.Classification) && !h.requireCapability(w, identity, platformrole.RegisterRegulatedDataset) {
 		return
 	}
-	if req.Classification == "hds" && strings.TrimSpace(req.OwnerID) == "" {
+	if h.isRegulatedClassification(req.Classification) && strings.TrimSpace(req.OwnerID) == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "a health dataset belongs to an organization: name one as its owner",
 		})
 		return
 	}
-	if req.Provider == "minio" && req.Classification == "hds" {
+	if req.Provider == "minio" && h.isRegulatedClassification(req.Classification) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "HDS datasets must use a dedicated external S3 connection"})
 		return
 	}
@@ -338,7 +347,7 @@ func (h Handlers) CreateDataset(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	item := dataset.New(userID, req.Name, req.Description, req.Bucket, req.Prefix, req.Provider, req.Classification, req.Endpoint, req.Region)
-	if req.Classification == "hds" {
+	if h.isRegulatedClassification(req.Classification) {
 		organization, found := h.resolveOrganization(strings.TrimSpace(req.OwnerID))
 		if !found {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "no organization named " + req.OwnerID})
@@ -1173,7 +1182,7 @@ func (h Handlers) DownloadDatasetObjects(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "dataset not found"})
 		return
 	}
-	if item.Classification == "hds" {
+	if h.isRegulatedClassification(item.Classification) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "HDS dataset ZIP download is disabled"})
 		return
 	}
@@ -1253,7 +1262,7 @@ func (h Handlers) CreateDatasetObjectDownloadURL(w http.ResponseWriter, r *http.
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "dataset not found"})
 		return
 	}
-	if item.Classification == "hds" {
+	if h.isRegulatedClassification(item.Classification) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "direct HDS dataset download is disabled"})
 		return
 	}
@@ -1500,7 +1509,7 @@ func (h Handlers) UpdateDatasetOwner(w http.ResponseWriter, r *http.Request) {
 	//
 	// The day the named person leaves, an organization's health data has an
 	// owner who no longer exists. That alone settles it.
-	if !ownerAllowedForClassification(item.Classification, req.OwnerType) {
+	if !ownerAllowedForClassification(h.classifications(), item.Classification, req.OwnerType) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": regulatedOwnerError})
 		return
 	}
@@ -1530,8 +1539,8 @@ const regulatedOwnerError = "a health dataset belongs to an organization, not to
 //
 // The day the named person leaves, an organization's health data has an owner
 // who no longer exists. That alone settles it.
-func ownerAllowedForClassification(classification, ownerType string) bool {
-	if !strings.EqualFold(strings.TrimSpace(classification), "hds") {
+func ownerAllowedForClassification(levels classificationpkg.Set, level, ownerType string) bool {
+	if !levels.IsRegulated(level) {
 		return true
 	}
 	return strings.EqualFold(strings.TrimSpace(ownerType), "organization")
@@ -1665,8 +1674,8 @@ func (h Handlers) resolveOrganization(identifier string) (keycloak.Organization,
 // "minio" when a caller names none, so an external bucket registered by a
 // script or by a form with the field left empty reads as local. The
 // classification is the half that cannot be defaulted into the wrong answer.
-func datasetObjectsFollowTheRegistration(item dataset.Dataset) bool {
-	return item.Classification != "hds" &&
+func datasetObjectsFollowTheRegistration(levels classificationpkg.Set, item dataset.Dataset) bool {
+	return !levels.IsRegulated(item.Classification) &&
 		item.Provider == "minio" &&
 		strings.TrimSpace(item.Bucket) != ""
 }
@@ -1694,7 +1703,7 @@ func (h Handlers) DeleteDataset(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "dataset not found"})
 		return
 	}
-	if item.Classification == "hds" && !h.isGlobalAdmin(identity) {
+	if h.isRegulatedClassification(item.Classification) && !h.isGlobalAdmin(identity) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "global admin role required to delete an HDS dataset"})
 		return
 	}
@@ -1726,14 +1735,14 @@ func (h Handlers) DeleteDataset(w http.ResponseWriter, r *http.Request) {
 	// second never rides along with the first. A platform-hosted bucket that
 	// genuinely has to go is emptied through the object routes, by somebody
 	// who typed that intent.
-	if item.Classification == "hds" && item.Provider == "minio" && h.minioClient != nil {
+	if h.isRegulatedClassification(item.Classification) && item.Provider == "minio" && h.minioClient != nil {
 		log.Printf("dataset %s (%s) deregistered; its bucket %q was kept: an HDS dataset's objects are never removed with its registration",
 			item.ID, item.Name, item.Bucket)
 	}
 	// Named here rather than tested inline, because the audit below has to
 	// say whether the files went with the registration: those are two
 	// different events for whoever reads the trail afterwards.
-	objectsDestroyed := datasetObjectsFollowTheRegistration(item) && h.minioClient != nil
+	objectsDestroyed := datasetObjectsFollowTheRegistration(h.classifications(), item) && h.minioClient != nil
 	if objectsDestroyed {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 		defer cancel()
@@ -1915,7 +1924,7 @@ func (h Handlers) AttachProjectDataset(w http.ResponseWriter, r *http.Request) {
 	//
 	// Stephane, 2026-11-06 : « il faut remettre le droit dans la matrice et
 	// arreter de coder des trucs en dur. »
-	if item.Classification == "hds" && !h.requireCapability(w, identity, platformrole.AttachRegulatedData) {
+	if h.isRegulatedClassification(item.Classification) && !h.requireCapability(w, identity, platformrole.AttachRegulatedData) {
 		return
 	}
 	if !h.canAssignDataset(identity, item, projectID) {
@@ -1924,7 +1933,7 @@ func (h Handlers) AttachProjectDataset(w http.ResponseWriter, r *http.Request) {
 	}
 	// Et l'inverse : une application deja servie publiquement interdit
 	// d'attacher de la donnee reglementee a ce projet.
-	if strings.EqualFold(strings.TrimSpace(item.Classification), "hds") {
+	if h.isRegulatedClassification(item.Classification) {
 		if nom := h.projectServesPubliclyNamed(projectID); nom != "" {
 			writeJSON(w, http.StatusConflict, map[string]string{
 				"error": "this project publishes an application to the public (" + nom + "): regulated data cannot be attached to it",
@@ -2057,7 +2066,7 @@ func (h Handlers) datasetS3Client(item dataset.Dataset) (*minio.Client, string, 
 		return nil, "", errors.New("HDS dataset management requires NoryxLab Enterprise Edition")
 	}
 	if item.Provider == "minio" {
-		if item.Classification == "hds" {
+		if h.isRegulatedClassification(item.Classification) {
 			return nil, "", errors.New("HDS datasets cannot use the internal MinIO profile")
 		}
 		return h.minioClient, h.minioRegion, nil

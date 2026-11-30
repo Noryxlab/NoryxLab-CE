@@ -12,6 +12,7 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { ErrorState } from '@/components/common/states';
 import { useToast } from '@/components/ui/toast';
 import { datasetsApi } from '@/lib/api/endpoints';
+import { useIsRegulated } from '@/lib/api/queries';
 import { getAuthHeaders } from '@/lib/api/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { encodeObjectPath, request } from '@/lib/api/client';
@@ -218,6 +219,7 @@ export function ObjectPreview({
   onSaved?: () => void;
   onClose: () => void;
 }) {
+  const isRegulated = useIsRegulated();
   const t = useT();
   const toast = useToast();
   const { locale } = useI18n();
@@ -246,7 +248,7 @@ export function ObjectPreview({
       ? DOCUMENT_LIMIT_BYTES
       : PREVIEW_LIMIT_BYTES;
   const tooBig = !streams && size > reads;
-  const regulated = dataset.classification === 'hds';
+  const regulated = isRegulated(dataset.classification);
 
   const [text, setText] = React.useState<string | null>(null);
   const [imageUrl, setImageUrl] = React.useState<string | null>(null);

@@ -253,7 +253,21 @@ export interface AppUsage {
   daily: AppUsageDay[];
 }
 
-export type DatasetClassification = 'hds' | 'non-hds';
+/** Le niveau de sensibilite d'un dataset, dans le vocabulaire que
+ *  l'installation a declare. Une chaine et non une union : les niveaux sont
+ *  les mots du client, et les figer ici ferait exactement ce qu'ADR-061
+ *  corrige - remplacer un vocabulaire fige par un autre. */
+export type DatasetClassification = string;
+
+/** Un niveau declare par l'installation. `regulated` est la seule propriete
+ *  que la plateforme applique ; le reste nomme. */
+export type ClassificationLevel = {
+  key: string;
+  label: string;
+  regulated: boolean;
+  description: string;
+  position: number;
+};
 export type DatasetProvider = 'minio' | 's3' | string;
 
 export interface Dataset {

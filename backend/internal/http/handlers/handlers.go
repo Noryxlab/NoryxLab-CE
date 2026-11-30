@@ -65,6 +65,8 @@ type Handlers struct {
 	datasetSizeStore     store.DatasetSizeStore
 	settings             *settings.Resolver
 	storageEndpointStore store.StorageEndpointStore
+	classificationStore  store.ClassificationStore
+	classificationCache  *classificationCache
 	runtime              runtime.Runner
 	authVerifier         auth.Verifier
 	keycloak             *keycloak.Client
@@ -330,6 +332,7 @@ func New(
 	rbacPolicyStore store.RBACPolicyStore,
 	backupRunStore store.BackupRunStore,
 	storageEndpointStore store.StorageEndpointStore,
+	classificationStore store.ClassificationStore,
 	runtime runtime.Runner,
 	authVerifier auth.Verifier,
 	keycloakClient *keycloak.Client,
@@ -385,6 +388,8 @@ func New(
 		organizationStore:                options.OrganizationStore,
 		platformRoleStore:                options.PlatformRoleStore,
 		storageEndpointStore:             storageEndpointStore,
+		classificationStore:              classificationStore,
+		classificationCache:              &classificationCache{},
 		runtime:                          runtime,
 		authVerifier:                     authVerifier,
 		keycloak:                         keycloakClient,

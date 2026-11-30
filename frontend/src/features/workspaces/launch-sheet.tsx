@@ -21,6 +21,7 @@ import {
   useProjectDatasets,
   qk,
   useInvalidate,
+  useIsRegulated,
 } from '@/lib/api/queries';
 import { workspacesApi } from '@/lib/api/endpoints';
 import { useI18n, useT } from '@/lib/i18n';
@@ -56,6 +57,7 @@ export function LaunchWorkspaceSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const isRegulated = useIsRegulated();
   const t = useT();
   const { locale } = useI18n();
   const toast = useToast();
@@ -68,7 +70,7 @@ export function LaunchWorkspaceSheet({
   // rather than letting somebody find it missing later.
   const datasets = useProjectDatasets(projectId);
   const regulatedDatasets = (datasets.data ?? []).filter(
-    (dataset) => dataset.classification === 'hds',
+    (dataset) => isRegulated(dataset.classification),
   );
 
   const [environmentId, setEnvironmentId] = React.useState('');

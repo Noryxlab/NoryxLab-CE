@@ -11,7 +11,7 @@ import (
 )
 
 func TestSeulsLesDatasetsLisiblesEntrentDansLeCroisement(t *testing.T) {
-	regulated, open := splitByRegulation([]dataset.Dataset{
+	regulated, open := splitByRegulation(niveauxLivres(), []dataset.Dataset{
 		{ID: "a", Name: "hds-for", Bucket: "cellar-for", Classification: "hds"},
 		{ID: "b", Name: "HDS-majuscules", Bucket: "cellar-b", Classification: "HDS"},
 		{ID: "c", Name: "dataset-local-stef", Bucket: "noryx-stef"},

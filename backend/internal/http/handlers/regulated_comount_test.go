@@ -28,7 +28,7 @@ func readOnlyNames(items []workspaceAttachedDataset) []string {
 // regulated cohort read next to a personal dataset the same person owns, so
 // one `cp` moves patient data somewhere it can be downloaded legitimately.
 func TestAPersonalDatasetBesideRegulatedDataIsReadOnly(t *testing.T) {
-	got := applyRegulatedCoMountRule([]workspaceAttachedDataset{
+	got := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{
 		mountNamed("hds-for", "hds", true),
 		mountNamed("dataset-local-stef", "", false),
 	}, false)
@@ -47,7 +47,7 @@ func TestAPersonalDatasetBesideRegulatedDataIsReadOnly(t *testing.T) {
 // projects on EMSE. A rule that quietly made every mount read-only would be a
 // platform outage wearing a control's name.
 func TestWithoutRegulatedDataNothingIsDemoted(t *testing.T) {
-	got := applyRegulatedCoMountRule([]workspaceAttachedDataset{
+	got := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{
 		mountNamed("scratch", "", false),
 		mountNamed("public-images", "", false),
 	}, false)
@@ -65,7 +65,7 @@ func TestWithoutRegulatedDataNothingIsDemoted(t *testing.T) {
 // refused in turn. Demoting it would push the work towards the unclassified
 // dataset this rule exists to protect.
 func TestARegulatedDestinationStaysWritable(t *testing.T) {
-	got := applyRegulatedCoMountRule([]workspaceAttachedDataset{
+	got := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{
 		mountNamed("selena", "hds", true),
 		mountNamed("selena-results", "hds", false),
 	}, false)
@@ -81,7 +81,7 @@ func TestARegulatedDestinationStaysWritable(t *testing.T) {
 // be announced as such: the message would send somebody looking for a right
 // they never had.
 func TestAMountAlreadyReadOnlyIsNotClaimedByTheRule(t *testing.T) {
-	got := applyRegulatedCoMountRule([]workspaceAttachedDataset{
+	got := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{
 		mountNamed("hds-for", "hds", true),
 		mountNamed("someone-elses", "", true),
 	}, false)
@@ -97,7 +97,7 @@ func TestAMountAlreadyReadOnlyIsNotClaimedByTheRule(t *testing.T) {
 // trimmed and case-insensitive - because it is a stored string and a row
 // written by hand reads "HDS" just as truthfully.
 func TestTheClassificationIsReadLooselyEnough(t *testing.T) {
-	got := applyRegulatedCoMountRule([]workspaceAttachedDataset{
+	got := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{
 		mountNamed("cohort", " HDS ", true),
 		mountNamed("scratch", "", false),
 	}, false)
@@ -109,10 +109,10 @@ func TestTheClassificationIsReadLooselyEnough(t *testing.T) {
 // An empty list and a list of one must not panic or invent a mount: both are
 // ordinary - a project attaches nothing, or attaches exactly the cohort.
 func TestTheEdgesAreQuiet(t *testing.T) {
-	if got := applyRegulatedCoMountRule(nil, false); len(got) != 0 {
+	if got := applyRegulatedCoMountRule(niveauxLivres(), nil, false); len(got) != 0 {
 		t.Fatalf("nil produced %v", got)
 	}
-	single := applyRegulatedCoMountRule([]workspaceAttachedDataset{mountNamed("hds-for", "hds", false)}, false)
+	single := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{mountNamed("hds-for", "hds", false)}, false)
 	if single[0].ReadOnly {
 		t.Fatal("the only regulated dataset demoted itself")
 	}
@@ -126,7 +126,7 @@ func TestLaFonctionDeLaMatriceRendLEcritureACoteDuReglemente(t *testing.T) {
 		mountNamed("hds-for", "hds", true),
 		mountNamed("dataset-local-stef", "", false),
 	}
-	got := applyRegulatedCoMountRule(mounts, true)
+	got := applyRegulatedCoMountRule(niveauxLivres(), mounts, true)
 	if len(readOnlyNames(got)) != 1 || readOnlyNames(got)[0] != "hds-for" {
 		t.Fatalf("seule la cohorte devait rester en lecture seule, obtenu %v", readOnlyNames(got))
 	}
@@ -141,7 +141,7 @@ func TestLaFonctionDeLaMatriceRendLEcritureACoteDuReglemente(t *testing.T) {
 // L'exemption ne touche pas une lecture seule qui vient d'ailleurs : un droit
 // Read sur la donnee reste un droit Read, la fonction ne le promeut pas.
 func TestLExemptionNePromeutPasUnDroitDeLecture(t *testing.T) {
-	got := applyRegulatedCoMountRule([]workspaceAttachedDataset{
+	got := applyRegulatedCoMountRule(niveauxLivres(), []workspaceAttachedDataset{
 		mountNamed("hds-for", "hds", false),
 		mountNamed("partage-en-lecture", "", true),
 	}, true)

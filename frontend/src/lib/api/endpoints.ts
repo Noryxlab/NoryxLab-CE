@@ -1,5 +1,6 @@
 import { api, encodeObjectPath, downloadFile, request } from './client';
 import type {
+  ClassificationLevel,
   ProjectWorkload,
   ActivityReport,
   AdminHardwareTier,
@@ -156,6 +157,11 @@ export const platformApi = {
   deleteAgentMandate: (teamId: string, mandateId: string) =>
     api.delete<void>(`${V1}/agent-teams/${teamId}/mandates/${mandateId}`),
   hardwareTiers: () => api.list<HardwareTier>(`${V1}/hardware-tiers`),
+  /** Le vocabulaire de cette installation pour la sensibilite de ses donnees.
+   *  Charge une fois et partage : tout ecran qui affiche un dataset en a
+   *  besoin, pour nommer le niveau et pour savoir s'il est reglemente. */
+  classifications: () =>
+    api.get<{ items: ClassificationLevel[]; singleRegime: boolean }>(`${V1}/classifications`),
   preferences: () => api.get<UserPreferences>(`${V1}/user/preferences`),
   apiTokens: () => api.list<ApiToken>(`${V1}/user/api-tokens`),
   createApiToken: (input: { name: string; expiresInDays?: number; scopes?: string[] }) =>

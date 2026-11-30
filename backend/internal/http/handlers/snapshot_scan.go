@@ -121,7 +121,7 @@ func (h Handlers) announceDrift(datasetID, datasetName, classification string, l
 	// pose n'est pas la meme : sur un dataset personnel une derive est une
 	// journee de travail, sur une cohorte c'est une preuve qui a bouge.
 	severity := notify.SeverityWarning
-	if strings.EqualFold(strings.TrimSpace(classification), "hds") {
+	if h.isRegulatedClassification(classification) {
 		severity = notify.SeverityCritical
 	}
 	h.notifier.SendAsync(notify.Alert{
