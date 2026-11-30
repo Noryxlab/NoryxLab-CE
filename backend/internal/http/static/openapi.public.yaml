@@ -38,10 +38,6 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-    xNoryxUser:
-      type: apiKey
-      in: header
-      name: X-Noryx-User
 
   schemas:
     Attestation:
@@ -2177,7 +2173,6 @@ paths:
       summary: List user projects (auto-create default project on first access)
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Project list
@@ -2194,7 +2189,6 @@ paths:
       summary: Create project
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -2223,7 +2217,6 @@ paths:
       operationId: getProject
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -2247,7 +2240,6 @@ paths:
       summary: Update project name and description
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -2279,7 +2271,6 @@ paths:
       summary: Delete project
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -2309,7 +2300,6 @@ paths:
       summary: Set project member role
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -2349,7 +2339,6 @@ paths:
       summary: Transfer project ownership to a user or organization
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -2398,7 +2387,6 @@ paths:
       summary: List build submissions
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: query
           name: projectId
@@ -2419,7 +2407,6 @@ paths:
       summary: Submit image build
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -2452,7 +2439,6 @@ paths:
       summary: Fetch Dockerfile content for one build revision
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: buildID
@@ -2484,7 +2470,6 @@ paths:
       summary: List environment entries and revisions
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: query
           name: projectId
@@ -2507,7 +2492,6 @@ paths:
       summary: List accessible workspaces
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Workspace list
@@ -2524,7 +2508,6 @@ paths:
       summary: Launch workspace (jupyter/vscode/rstudio)
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -2560,7 +2543,6 @@ paths:
       operationId: getWorkspace
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workspaceID
           in: path
@@ -2584,7 +2566,6 @@ paths:
       summary: Stop and delete workspace
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: workspaceID
@@ -2610,7 +2591,6 @@ paths:
       summary: List accessible scheduled jobs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: query
           name: projectId
@@ -2631,7 +2611,6 @@ paths:
       summary: Create a scheduled job
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -2674,7 +2653,6 @@ paths:
       summary: Delete a scheduled job
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: cronJobID
@@ -2698,7 +2676,6 @@ paths:
       summary: List current user secrets (metadata only)
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Secret list
@@ -2715,7 +2692,6 @@ paths:
       summary: Create or update user secret
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -2754,7 +2730,6 @@ paths:
       summary: Get one user secret including decrypted value
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: name
@@ -2780,7 +2755,6 @@ paths:
       summary: Delete user secret
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: name
@@ -2802,7 +2776,6 @@ paths:
       summary: List datasets owned by current user
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Dataset list
@@ -2819,7 +2792,6 @@ paths:
       summary: Create dataset (bucket + optional prefix)
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -2851,7 +2823,6 @@ paths:
       operationId: getDataset
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -2876,7 +2847,6 @@ paths:
       operationId: updateDatasetMetadata
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -2900,7 +2870,6 @@ paths:
       summary: Delete one dataset owned by current user
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -2924,7 +2893,6 @@ paths:
       summary: List objects stored in one dataset
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -2954,7 +2922,6 @@ paths:
       summary: Create a folder marker in one dataset
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -2993,7 +2960,6 @@ paths:
         which is what a caller would otherwise use to do this by hand.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3038,7 +3004,6 @@ paths:
         bytes do not transit through Noryx and no object-store credential is exposed.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3068,7 +3033,6 @@ paths:
       summary: Verify and record a direct object-store upload
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3104,7 +3068,6 @@ paths:
       summary: Download or preview one dataset object
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3134,7 +3097,6 @@ paths:
         Backend accepts nested object paths.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3179,7 +3141,6 @@ paths:
       summary: Delete one object or a folder recursively
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3208,7 +3169,6 @@ paths:
       summary: Download selected dataset objects as ZIP
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3246,7 +3206,6 @@ paths:
       summary: Create a temporary direct download URL for one dataset object
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3283,7 +3242,6 @@ paths:
       summary: List effective dataset permissions
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3305,7 +3263,6 @@ paths:
       summary: Set reader or writer permission
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3338,7 +3295,6 @@ paths:
       summary: Remove reader or writer permission
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: datasetID
@@ -3360,7 +3316,6 @@ paths:
       summary: List repositories owned by current user
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Repository list
@@ -3377,7 +3332,6 @@ paths:
       summary: Register one git repository (connectivity validated)
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       requestBody:
         required: true
         content:
@@ -3408,7 +3362,6 @@ paths:
       summary: Re-test repository connectivity
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: repositoryID
@@ -3439,7 +3392,6 @@ paths:
       operationId: getRepository
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: repositoryID
           in: path
@@ -3463,7 +3415,6 @@ paths:
       summary: Update one git repository and validate connectivity
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: repositoryID
@@ -3495,7 +3446,6 @@ paths:
       summary: Delete one repository owned by current user
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: repositoryID
@@ -3518,7 +3468,6 @@ paths:
       summary: List datasets attached to one project
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -3547,7 +3496,6 @@ paths:
       description: Datasets require their owner or a global admin. Regulated HDS policies are provided by Enterprise Edition.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -3576,7 +3524,6 @@ paths:
       description: Datasets require their owner or a global admin. Regulated HDS policies are provided by Enterprise Edition.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -3604,7 +3551,6 @@ paths:
       summary: List repositories attached to one project
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -3632,7 +3578,6 @@ paths:
       summary: Attach repository to project
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -3660,7 +3605,6 @@ paths:
       summary: Detach repository from project
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: path
           name: projectID
@@ -3713,7 +3657,6 @@ paths:
       operationId: createUserAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -3732,7 +3675,6 @@ paths:
       summary: List users from Keycloak realm
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: User list
@@ -3759,7 +3701,6 @@ paths:
       summary: List deployed modules/services from Kubernetes runtime
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Modules status
@@ -3827,7 +3768,6 @@ paths:
       summary: List audit events
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - in: query
           name: since
@@ -3867,7 +3807,6 @@ paths:
       operationId: exportAuditCSV
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -3888,7 +3827,6 @@ paths:
       operationId: updateAdminBackupConfig
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -3909,7 +3847,6 @@ paths:
       operationId: getAdminBackupConfigStatus
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -3930,7 +3867,6 @@ paths:
       operationId: listAdminBackupRuns
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -3950,7 +3886,6 @@ paths:
       operationId: createAdminBackupRun
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -3971,7 +3906,6 @@ paths:
       operationId: getAdminBackupRunReport
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: runID
           in: path
@@ -3997,7 +3931,6 @@ paths:
       operationId: restoreAdminBackupRun
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: runID
           in: path
@@ -4023,7 +3956,6 @@ paths:
       operationId: listAdminEgressRules
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4044,7 +3976,6 @@ paths:
       operationId: decideAdminEgressRule
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: egressRuleID
           in: path
@@ -4070,7 +4001,6 @@ paths:
       operationId: listAdminHardwareTiers
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4090,7 +4020,6 @@ paths:
       operationId: saveHardwareTier
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4111,7 +4040,6 @@ paths:
       operationId: deleteHardwareTier
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: tierID
           in: path
@@ -4136,7 +4064,6 @@ paths:
       operationId: saveHardwareTier
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: tierID
           in: path
@@ -4162,7 +4089,6 @@ paths:
       operationId: getPlatformHealth
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4183,7 +4109,6 @@ paths:
       operationId: getPlatformHealthHistory
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4204,7 +4129,6 @@ paths:
       operationId: listOrganizations
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4224,7 +4148,6 @@ paths:
       operationId: createOrganization
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4250,7 +4173,6 @@ paths:
       operationId: renameOrganization
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -4275,7 +4197,6 @@ paths:
       operationId: deleteOrganization
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -4301,7 +4222,6 @@ paths:
       operationId: listOrganizationMembers
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -4327,7 +4247,6 @@ paths:
       operationId: removeOrganizationMember
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -4356,7 +4275,6 @@ paths:
       operationId: addOrganizationMember
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -4386,7 +4304,6 @@ paths:
       operationId: getAdminRBACPolicy
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4406,7 +4323,6 @@ paths:
       operationId: updateAdminRBACPolicy
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4427,7 +4343,6 @@ paths:
       operationId: listPlatformSettings
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4448,7 +4363,6 @@ paths:
       operationId: updatePlatformSetting
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: key
           in: path
@@ -4474,7 +4388,6 @@ paths:
       operationId: getSMTPSettings
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4494,7 +4407,6 @@ paths:
       operationId: updateSMTPSettings
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4515,7 +4427,6 @@ paths:
       operationId: testSMTPSettings
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4536,7 +4447,6 @@ paths:
       operationId: getSoftwareInventory
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4557,7 +4467,6 @@ paths:
       operationId: exportSoftwareInventoryCSV
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4578,7 +4487,6 @@ paths:
       operationId: listAdminStorageEndpoints
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4598,7 +4506,6 @@ paths:
       operationId: createAdminStorageEndpoint
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4619,7 +4526,6 @@ paths:
       operationId: deleteAdminStorageEndpoint
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: endpointID
           in: path
@@ -4644,7 +4550,6 @@ paths:
       operationId: updateAdminStorageEndpoint
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: endpointID
           in: path
@@ -4670,7 +4575,6 @@ paths:
       operationId: testAdminStorageEndpoint
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: endpointID
           in: path
@@ -4696,7 +4600,6 @@ paths:
       operationId: reactivateUserAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -4721,7 +4624,6 @@ paths:
       operationId: deactivateUserAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -4747,7 +4649,6 @@ paths:
       operationId: getUserOwnedResources
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -4773,7 +4674,6 @@ paths:
       operationId: resetUserPassword
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -4799,7 +4699,6 @@ paths:
       operationId: sendUserPasswordResetEmail
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -4825,7 +4724,6 @@ paths:
       operationId: listApps
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4845,7 +4743,6 @@ paths:
       operationId: createApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -4868,7 +4765,6 @@ paths:
       operationId: getApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -4893,7 +4789,6 @@ paths:
       operationId: deleteApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -4919,7 +4814,6 @@ paths:
       operationId: getAppLogs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -4945,7 +4839,6 @@ paths:
       operationId: publishApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -4971,7 +4864,6 @@ paths:
       operationId: restartApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -4997,7 +4889,6 @@ paths:
       operationId: listAppRevisions
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -5023,7 +4914,6 @@ paths:
       operationId: rollbackAppRevision
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -5053,7 +4943,6 @@ paths:
       operationId: stopApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -5079,7 +4968,6 @@ paths:
       operationId: getAppUsage
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -5105,7 +4993,6 @@ paths:
       operationId: chatCompletionsWithDeveloperAssistant
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: An OpenAI-compatible chat completion
@@ -5125,7 +5012,6 @@ paths:
       operationId: completionsWithDeveloperAssistant
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: An OpenAI-compatible completion
@@ -5145,7 +5031,6 @@ paths:
       operationId: listDeveloperAssistantModels
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5166,7 +5051,6 @@ paths:
       operationId: directLogin
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The sign-in page
@@ -5188,7 +5072,6 @@ paths:
       operationId: getBuild
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: buildID
           in: path
@@ -5213,7 +5096,6 @@ paths:
       operationId: deleteBuild
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: buildID
           in: path
@@ -5235,7 +5117,6 @@ paths:
       operationId: listDashboards
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5255,7 +5136,6 @@ paths:
       operationId: createDashboard
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5276,7 +5156,6 @@ paths:
       operationId: deleteDashboard
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: dashboardID
           in: path
@@ -5302,7 +5181,6 @@ paths:
       operationId: createDataService
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: Data service created
@@ -5323,7 +5201,6 @@ paths:
       operationId: deleteDatasetAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -5352,7 +5229,6 @@ paths:
       operationId: setDatasetAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -5386,7 +5262,6 @@ paths:
       operationId: updateDatasetOwner
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -5412,7 +5287,6 @@ paths:
       operationId: listDatasourceDefinitions
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5433,7 +5307,6 @@ paths:
       operationId: listDatasources
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5453,7 +5326,6 @@ paths:
       operationId: createDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5480,7 +5352,6 @@ paths:
       operationId: updateDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -5507,7 +5378,6 @@ paths:
       operationId: getDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -5532,7 +5402,6 @@ paths:
       operationId: deleteDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -5558,7 +5427,6 @@ paths:
       operationId: getDataServiceLogs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -5584,7 +5452,6 @@ paths:
       operationId: restartDataService
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -5610,7 +5477,6 @@ paths:
       operationId: validateDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -5636,7 +5502,6 @@ paths:
       operationId: listEgressProfiles
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5657,7 +5522,6 @@ paths:
       operationId: createEgressRule
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5678,7 +5542,6 @@ paths:
       operationId: deleteEnvironment
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: environmentID
           in: path
@@ -5700,7 +5563,6 @@ paths:
       operationId: listJobs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5720,7 +5582,6 @@ paths:
       operationId: createJob
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5743,7 +5604,6 @@ paths:
       operationId: getJob
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: jobID
           in: path
@@ -5768,7 +5628,6 @@ paths:
       operationId: deleteJob
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: jobID
           in: path
@@ -5794,7 +5653,6 @@ paths:
       operationId: getJobLogs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: jobID
           in: path
@@ -5820,7 +5678,6 @@ paths:
       operationId: listOntologies
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -5843,7 +5700,6 @@ paths:
       operationId: getOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -5868,7 +5724,6 @@ paths:
       operationId: deleteOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -5893,7 +5748,6 @@ paths:
       operationId: updateOntologyMetadata
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -5919,7 +5773,6 @@ paths:
       operationId: listOntologyAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -5945,7 +5798,6 @@ paths:
       operationId: deleteOntologyAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -5978,7 +5830,6 @@ paths:
       operationId: setOntologyAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -6016,7 +5867,6 @@ paths:
         runs.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -6062,7 +5912,6 @@ paths:
       operationId: listExtractAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -6104,7 +5953,6 @@ paths:
       operationId: setExtractAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -6140,7 +5988,6 @@ paths:
       operationId: deleteExtractAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -6171,7 +6018,6 @@ paths:
       operationId: setExtractAccessForUser
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -6200,7 +6046,6 @@ paths:
       operationId: deleteExtractAccessForUser
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -6226,7 +6071,6 @@ paths:
       operationId: updateExtractOwner
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -6268,7 +6112,6 @@ paths:
       operationId: updateOntologyOwner
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -6294,7 +6137,6 @@ paths:
       operationId: queryOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -6320,7 +6162,6 @@ paths:
       operationId: listAvailableOrganizations
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -6341,7 +6182,6 @@ paths:
       operationId: listProductionApps
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -6362,7 +6202,6 @@ paths:
       operationId: listProjectDatasources
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6388,7 +6227,6 @@ paths:
       operationId: detachProjectDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6417,7 +6255,6 @@ paths:
       operationId: attachProjectDatasource
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6447,7 +6284,6 @@ paths:
       operationId: listProjectEgressRules
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6473,7 +6309,6 @@ paths:
       operationId: inviteProjectMember
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6499,7 +6334,6 @@ paths:
       operationId: listProjectOntologies
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6525,7 +6359,6 @@ paths:
       operationId: listProjectExtracts
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6549,7 +6382,6 @@ paths:
       operationId: attachProjectExtract
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6583,7 +6415,6 @@ paths:
         projects that used it.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6613,7 +6444,6 @@ paths:
       operationId: detachProjectOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6642,7 +6472,6 @@ paths:
       operationId: attachProjectOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6672,7 +6501,6 @@ paths:
       operationId: getProjectOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6698,7 +6526,6 @@ paths:
       operationId: scanProjectOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -6732,7 +6559,6 @@ paths:
       operationId: getAdminTeamUsage
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: from
           in: query
@@ -6758,7 +6584,6 @@ paths:
       operationId: exportAdminTeamUsageCSV
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: from
           in: query
@@ -6785,7 +6610,6 @@ paths:
       operationId: listMyTeams
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -6801,7 +6625,6 @@ paths:
       operationId: listTeams
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -6823,7 +6646,6 @@ paths:
       operationId: createTeam
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -6859,7 +6681,6 @@ paths:
       operationId: updateTeam
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: teamID
           in: path
@@ -6889,7 +6710,6 @@ paths:
       operationId: deleteTeam
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: teamID
           in: path
@@ -6907,7 +6727,6 @@ paths:
       operationId: listTeamMembers
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: teamID
           in: path
@@ -6930,7 +6749,6 @@ paths:
       operationId: addTeamMember
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: teamID
           in: path
@@ -6955,7 +6773,6 @@ paths:
       operationId: removeTeamMember
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: teamID
           in: path
@@ -6977,7 +6794,6 @@ paths:
       operationId: listProjectTeamRoles
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7004,7 +6820,6 @@ paths:
       operationId: setProjectTeamRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7035,7 +6850,6 @@ paths:
       operationId: deleteProjectTeamRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7057,7 +6871,6 @@ paths:
       operationId: listProjectOrganizationRoles
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7083,7 +6896,6 @@ paths:
       operationId: deleteProjectOrganizationRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7108,7 +6920,6 @@ paths:
       operationId: setProjectOrganizationRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7138,7 +6949,6 @@ paths:
       operationId: listAPITokens
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -7158,7 +6968,6 @@ paths:
       operationId: createAPIToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -7179,7 +6988,6 @@ paths:
       operationId: deleteAPIToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: tokenID
           in: path
@@ -7205,7 +7013,6 @@ paths:
       operationId: getVersion
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -7226,7 +7033,6 @@ paths:
       operationId: setProjectQuota
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7252,7 +7058,6 @@ paths:
       operationId: getProjectQuota
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7278,7 +7083,6 @@ paths:
       operationId: getPlatformUsage
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -7299,7 +7103,6 @@ paths:
       operationId: getPlatformUsageCSV
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Usage as CSV
@@ -7319,7 +7122,6 @@ paths:
       operationId: getProjectUsage
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7345,7 +7147,6 @@ paths:
       operationId: listMyOrganizations
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -7375,7 +7176,6 @@ paths:
       operationId: updateUserAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -7412,7 +7212,6 @@ paths:
       operationId: deleteUserAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -7438,7 +7237,6 @@ paths:
       operationId: listProjectVariables
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7464,7 +7262,6 @@ paths:
       operationId: deleteProjectVariable
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7489,7 +7286,6 @@ paths:
       operationId: upsertProjectVariable
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -7519,7 +7315,6 @@ paths:
       operationId: getBuildLogs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: buildID
           in: path
@@ -7545,7 +7340,6 @@ paths:
       operationId: getOntologyFreshness
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7586,7 +7380,6 @@ paths:
       operationId: getOntologyScans
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7612,7 +7405,6 @@ paths:
       operationId: getOntologyCompleteness
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7640,7 +7432,6 @@ paths:
       operationId: getExtract
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -7673,7 +7464,6 @@ paths:
       operationId: updateExtractMetadata
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -7700,7 +7490,6 @@ paths:
       operationId: deleteExtract
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -7732,7 +7521,6 @@ paths:
       operationId: getOntologyDeletionCost
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7761,7 +7549,6 @@ paths:
       operationId: getDatasetDeletionCost
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -7799,7 +7586,6 @@ paths:
       operationId: getOntologyCard
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7834,7 +7620,6 @@ paths:
       operationId: setOntologyCard
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7872,7 +7657,6 @@ paths:
       operationId: getOntologyStructureScan
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7914,7 +7698,6 @@ paths:
       operationId: setOntologyStructureScan
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -7946,7 +7729,6 @@ paths:
       operationId: getDatasetPathLayout
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -7981,7 +7763,6 @@ paths:
       operationId: setDatasetPathLayout
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -8021,7 +7802,6 @@ paths:
       operationId: tryDatasetPathLayout
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -8063,7 +7843,6 @@ paths:
       operationId: listDatasetProjects
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -8103,7 +7882,6 @@ paths:
       operationId: listOntologyProjects
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -8145,7 +7923,6 @@ paths:
       operationId: listExtractProjects
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -8176,7 +7953,6 @@ paths:
       operationId: listExtracts
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -8211,7 +7987,6 @@ paths:
       operationId: getExtractIntegrity
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -8252,7 +8027,6 @@ paths:
       operationId: getExtractMembers
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: extractID
           in: path
@@ -8278,7 +8052,6 @@ paths:
       operationId: listOntologyExtracts
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -8303,7 +8076,6 @@ paths:
       operationId: createExtract
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: ontologyID
           in: path
@@ -8329,7 +8101,6 @@ paths:
       operationId: getDatasetUsage
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -8355,7 +8126,6 @@ paths:
       operationId: listProjectTokens
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -8380,7 +8150,6 @@ paths:
       operationId: createProjectToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -8406,7 +8175,6 @@ paths:
       operationId: deleteProjectToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -8432,7 +8200,6 @@ paths:
       operationId: listAPIs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -8452,7 +8219,6 @@ paths:
       operationId: createAPI
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: Endpoint deployed
@@ -8473,7 +8239,6 @@ paths:
       operationId: deleteAPI
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: apiID
           in: path
@@ -8495,7 +8260,6 @@ paths:
       operationId: getWorkspaceStartup
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workspaceID
           in: path
@@ -8521,7 +8285,6 @@ paths:
       operationId: getAppLogs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: apiID
           in: path
@@ -8547,7 +8310,6 @@ paths:
       operationId: restartAPI
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: apiID
           in: path
@@ -8573,7 +8335,6 @@ paths:
       operationId: stopApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: apiID
           in: path
@@ -8599,7 +8360,6 @@ paths:
       operationId: getAppLogs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: dashboardID
           in: path
@@ -8625,7 +8385,6 @@ paths:
       operationId: restartDashboard
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: dashboardID
           in: path
@@ -8651,7 +8410,6 @@ paths:
       operationId: stopApp
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: dashboardID
           in: path
@@ -8677,7 +8435,6 @@ paths:
       operationId: listComponentTokens
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The credentials platform components hold, and the scopes available
@@ -8697,7 +8454,6 @@ paths:
       operationId: createComponentToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: Credential issued; the secret is shown once
@@ -8718,7 +8474,6 @@ paths:
       operationId: deleteComponentToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: tokenID
           in: path
@@ -8740,7 +8495,6 @@ paths:
       operationId: getAIServicesStatus
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: What the AI services can do right now
@@ -8761,7 +8515,6 @@ paths:
       operationId: listAgentTeams
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The teams this user's agents work in
@@ -8779,7 +8532,6 @@ paths:
       operationId: createAgentTeam
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: The team that was formed
@@ -8805,7 +8557,6 @@ paths:
           schema: { type: string }
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The updated team
@@ -8828,7 +8579,6 @@ paths:
           schema: { type: string }
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '204':
           description: Disbanded
@@ -8848,7 +8598,6 @@ paths:
           schema: { type: string }
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The team's mandates
@@ -8876,7 +8625,6 @@ paths:
           schema: { type: string }
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: The mandate that was written
@@ -8906,7 +8654,6 @@ paths:
           schema: { type: string }
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '204':
           description: Withdrawn
@@ -8932,7 +8679,6 @@ paths:
           schema: { type: string }
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The exchange, as a run
@@ -8955,7 +8701,6 @@ paths:
       operationId: listAgents
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The agents this user has left standing instructions with
@@ -8975,7 +8720,6 @@ paths:
       operationId: createAgent
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: Agent created
@@ -8996,7 +8740,6 @@ paths:
       operationId: deleteAgent
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: agentID
           in: path
@@ -9017,7 +8760,6 @@ paths:
       operationId: updateAgent
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: agentID
           in: path
@@ -9043,7 +8785,6 @@ paths:
       operationId: runAgent
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: agentID
           in: path
@@ -9069,7 +8810,6 @@ paths:
       operationId: listAgentRuns
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: agentID
           in: path
@@ -9100,7 +8840,6 @@ paths:
       operationId: listAssignableRoles
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -9127,7 +8866,6 @@ paths:
       operationId: getAdminStorageCapacity
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -9168,7 +8906,6 @@ paths:
             thirty days.
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -9202,7 +8939,6 @@ paths:
       operationId: updateDatasetCredentials
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -9232,7 +8968,6 @@ paths:
       operationId: rotateComponentToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: tokenID
           in: path
@@ -9261,7 +8996,6 @@ paths:
       operationId: listServiceAccounts
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -9285,7 +9019,6 @@ paths:
       operationId: createServiceAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: Account created
@@ -9309,7 +9042,6 @@ paths:
       operationId: disableServiceAccount
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: username
           in: path
@@ -9338,7 +9070,6 @@ paths:
       operationId: createServiceAccountToken
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: username
           in: path
@@ -9368,7 +9099,6 @@ paths:
       operationId: setAppOwner
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -9399,7 +9129,6 @@ paths:
       operationId: getProjectWorkloads
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -9441,7 +9170,6 @@ paths:
       operationId: scanOntology
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: An existing ontology over the same source was refreshed
@@ -9476,7 +9204,6 @@ paths:
       operationId: postComponentAlert
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '202':
           description: Accepted for delivery to the configured destination
@@ -9493,7 +9220,6 @@ paths:
       operationId: approveWorkflowRun
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: runID
           in: path
@@ -9519,7 +9245,6 @@ paths:
       operationId: rejectWorkflowRun
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: runID
           in: path
@@ -9545,7 +9270,6 @@ paths:
       operationId: listWorkflows
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: The workflows this user owns
@@ -9565,7 +9289,6 @@ paths:
       operationId: createWorkflow
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '201':
           description: Workflow created
@@ -9586,7 +9309,6 @@ paths:
       operationId: updateWorkflow
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workflowID
           in: path
@@ -9613,7 +9335,6 @@ paths:
       operationId: deleteWorkflow
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workflowID
           in: path
@@ -9635,7 +9356,6 @@ paths:
       operationId: listWorkflowRuns
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workflowID
           in: path
@@ -9660,7 +9380,6 @@ paths:
       operationId: runWorkflowNow
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workflowID
           in: path
@@ -9686,7 +9405,6 @@ paths:
       operationId: createDatasetUploadURLs
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -9712,7 +9430,6 @@ paths:
       operationId: confirmDatasetUploads
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -9746,7 +9463,6 @@ paths:
       operationId: restartWorkspace
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: workspaceID
           in: path
@@ -9775,7 +9491,6 @@ paths:
       operationId: listDatasourceAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -9801,7 +9516,6 @@ paths:
       operationId: deleteDatasourceAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -9835,7 +9549,6 @@ paths:
       operationId: setDatasourceAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasourceID
           in: path
@@ -9874,7 +9587,6 @@ paths:
       operationId: listOrganizationAdmins
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -9900,7 +9612,6 @@ paths:
       operationId: removeOrganizationAdmin
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -9933,7 +9644,6 @@ paths:
       operationId: addOrganizationAdmin
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -9971,7 +9681,6 @@ paths:
       operationId: listMyAdministeredOrganizations
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -9994,7 +9703,6 @@ paths:
       operationId: listPlatformRoles
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -10017,7 +9725,6 @@ paths:
       operationId: deletePlatformRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: roleKey
           in: path
@@ -10040,7 +9747,6 @@ paths:
       operationId: upsertPlatformRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: roleKey
           in: path
@@ -10066,7 +9772,6 @@ paths:
       operationId: clearUserPlatformRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -10089,7 +9794,6 @@ paths:
       operationId: getUserPlatformRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -10116,7 +9820,6 @@ paths:
       operationId: setUserPlatformRole
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: userID
           in: path
@@ -10144,7 +9847,6 @@ paths:
       operationId: getMyCapabilities
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -10172,7 +9874,6 @@ paths:
       operationId: getOrganizationPolicy
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -10213,7 +9914,6 @@ paths:
                   enum: [none, reader, writer]
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: organizationID
           in: path
@@ -10244,7 +9944,6 @@ paths:
       operationId: listProjectMembers
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10279,7 +9978,6 @@ paths:
       operationId: deleteProjectMember
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10317,7 +10015,6 @@ paths:
       operationId: listBudgets
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -10349,7 +10046,6 @@ paths:
       operationId: setBudget
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10384,7 +10080,6 @@ paths:
       operationId: rerunJob
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: jobID
           in: path
@@ -10409,7 +10104,6 @@ paths:
       operationId: getProjectBudget
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10439,7 +10133,6 @@ paths:
       operationId: listDatasetSnapshots
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -10480,7 +10173,6 @@ paths:
       operationId: takeDatasetSnapshot
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -10516,7 +10208,6 @@ paths:
       operationId: compareDatasetSnapshot
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -10551,7 +10242,6 @@ paths:
       operationId: getFlowRun
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: runID
           in: path
@@ -10577,7 +10267,6 @@ paths:
       operationId: listFlowRuns
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: flowID
           in: path
@@ -10616,7 +10305,6 @@ paths:
       operationId: startFlowRun
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: flowID
           in: path
@@ -10641,7 +10329,6 @@ paths:
       operationId: listFlows
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10684,7 +10371,6 @@ paths:
       operationId: saveFlow
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10710,7 +10396,6 @@ paths:
       operationId: saveFlow
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: projectID
           in: path
@@ -10750,7 +10435,6 @@ paths:
       operationId: deleteDatasetSnapshot
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: datasetID
           in: path
@@ -10783,7 +10467,6 @@ paths:
       operationId: runRegulatedCopyScan
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -10811,7 +10494,6 @@ paths:
       operationId: setAppAccess
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: appID
           in: path
@@ -10839,7 +10521,6 @@ paths:
       operationId: listAllAttestations
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -10862,7 +10543,6 @@ paths:
       operationId: deleteAttestation
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: attestationID
           in: path
@@ -10886,7 +10566,6 @@ paths:
       operationId: downloadAttestation
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       parameters:
         - name: attestationID
           in: path
@@ -10913,7 +10592,6 @@ paths:
       operationId: listMyAttestations
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
@@ -10935,7 +10613,6 @@ paths:
       operationId: uploadAttestation
       security:
         - bearerAuth: []
-        - xNoryxUser: []
       responses:
         '200':
           description: Success
