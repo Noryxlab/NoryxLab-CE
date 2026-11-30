@@ -167,7 +167,7 @@ export const en: Translations = {
     "register-regulated-dataset": "Register a regulated dataset",
     "attach-regulated-data": "Attach regulated data to a project: dataset or extract",
     "write-beside-regulated-data":
-      "Write beside regulated data: unclassified datasets stay writable in a workload that reads HDS (copies are looked for nightly)",
+      "Write beside regulated data: unclassified datasets stay writable in a workload that reads regulated data (copies are looked for nightly)",
     "administer-organization": "Administer an organization",
   },
   roleMatrix: {
@@ -903,11 +903,11 @@ export const en: Translations = {
     classificationStandard: "Standard",
     classificationHds: "Health data (HDS)",
     classificationHint:
-      "HDS level restricts preview, download and export.",
+      "A regulated level restricts preview, download and export. Every regulated level receives the same regime today: the level names your policy, it does not grade it yet.",
     ownerOrganizationLabel: "Owning organization",
     ownerOrganizationPlaceholder: "Choose an organization",
     hdsWarning:
-      "Creating and assigning HDS datasets is restricted to administrators. Preview is limited and direct download is disabled.",
+      "A regulated dataset belongs to an organisation, lives on a dedicated S3 connection — never on the platform's own store — and direct download of it is refused.",
     endpointLabel: "S3 service address",
     bucketLabel: "Bucket name",
     prefixHint: "Restricts the dataset to a subfolder of the bucket.",
