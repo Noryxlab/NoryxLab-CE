@@ -3,8 +3,8 @@ package handlers
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"html/template"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -13,72 +13,34 @@ import (
 
 const sessionTTL = 8 * time.Hour
 
-var directLoginTemplate = template.Must(template.New("direct-login").Parse(`<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Connexion</title>
-    <script src="/vendor/keycloak.js"></script>
-    <style>
-      body { margin:0; min-height:100vh; display:grid; place-items:center; font-family:Arial,sans-serif; background:#eef5f8; color:#142033; }
-      main { max-width:520px; padding:32px; border:1px solid #d5e1ea; border-radius:18px; background:white; box-shadow:0 16px 40px rgba(15,23,42,.08); }
-      h1 { margin:0 0 12px; font-size:28px; }
-      p { margin:0; color:#52637a; line-height:1.5; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>Connexion requise</h1>
-      <p>Authentification en cours. Vous serez renvoye automatiquement vers l'application.</p>
-    </main>
-    <script>
-      (async function () {
-        const returnTo = {{ .ReturnTo }};
-        try {
-          const keycloak = new Keycloak({
-            url: window.location.origin + '/auth',
-            realm: 'noryx',
-            clientId: 'noryx-api'
-          });
-          const authenticated = await keycloak.init({
-            onLoad: 'login-required',
-            checkLoginIframe: false,
-            redirectUri: window.location.href
-          });
-          if (!authenticated) {
-            await keycloak.login({ redirectUri: window.location.href });
-            return;
-          }
-          await keycloak.updateToken(30).catch(function () {});
-          const response = await fetch('/api/v1/auth/session', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + keycloak.token },
-            credentials: 'same-origin'
-          });
-          if (!response.ok) {
-            const text = await response.text().catch(function () { return ''; });
-            throw new Error(text || 'session creation failed');
-          }
-          window.location.replace(returnTo || '/');
-        } catch (error) {
-          document.querySelector('p').textContent = 'Erreur de connexion: ' + String(error && error.message ? error.message : error);
-        }
-      })();
-    </script>
-  </body>
-</html>`))
-
+// DirectLogin sends somebody who reached a proxied address without a session
+// to the console, which signs them in and then brings them back.
+//
+// It used to serve a small page of its own that drove the OIDC flow itself.
+// That page opened with `<script src="/vendor/keycloak.js">`, and no such
+// file has ever existed - not in the repository, not in the image. The SPA
+// fallback answered it with the application shell: HTML, HTTP 200. The
+// browser got a document where it expected a script, the global was never
+// defined, and the page showed its own catch clause:
+//
+//	Erreur de connexion: Keycloak is not defined
+//
+// It stayed invisible because this is the only entry point that is reached
+// without going through the console first; everybody who signs in at the root
+// gets the SPA, which carries keycloak-js in its own bundle and opens the
+// session cookie itself. Reported on 2026-11-30 by somebody following a
+// direct link to a published application.
+//
+// So the flow is handed to the one implementation that works. The console
+// authenticates, creates the session cookie the proxy needs, and only then
+// jumps to the address asked for - see frontend/src/lib/return-to.ts.
 func (h Handlers) DirectLogin(w http.ResponseWriter, r *http.Request) {
 	returnTo := safeLocalReturnTo(r.URL.Query().Get("returnTo"))
-	if returnTo == "" {
-		returnTo = "/"
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := directLoginTemplate.Execute(w, map[string]any{"ReturnTo": template.JSStr(returnTo)}); err != nil {
-		http.Error(w, "failed to render login page", http.StatusInternalServerError)
+	if returnTo == "" || returnTo == "/" {
+		http.Redirect(w, r, "/", http.StatusFound)
 		return
 	}
+	http.Redirect(w, r, "/?returnTo="+url.QueryEscape(returnTo), http.StatusFound)
 }
 
 func (h Handlers) CreateWebSession(w http.ResponseWriter, r *http.Request) {
@@ -160,7 +122,17 @@ func (h Handlers) DeleteWebSession(w http.ResponseWriter, r *http.Request) {
 
 func safeLocalReturnTo(raw string) string {
 	raw = strings.TrimSpace(raw)
-	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+	if raw == "" || !strings.HasPrefix(raw, "/") {
+		return ""
+	}
+	// A leading slash alone does not prove a local path. Browsers read both
+	// "//host" and "/\host" as protocol-relative URLs, so either one turns
+	// this into an open redirect: sign in here, then get sent anywhere.
+	// Only the first form was refused.
+	if strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, `/\`) {
+		return ""
+	}
+	if strings.Contains(raw, "://") {
 		return ""
 	}
 	if strings.HasPrefix(raw, "/auth") || strings.HasPrefix(raw, "/api/v1/auth/login") {

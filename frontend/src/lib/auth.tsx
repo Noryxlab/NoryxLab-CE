@@ -2,6 +2,7 @@ import * as React from 'react';
 import Keycloak from 'keycloak-js';
 import { config } from './config';
 import { api, configureAuth } from './api/client';
+import { captureReturnTo, takeReturnTo } from './return-to';
 
 export interface Identity {
   subject: string;
@@ -234,6 +235,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Do not let keycloak-js reuse a deep or stateful current URL as the
     // callback URL. Some browsers can grow it past Keycloak's URI limit.
     const redirectUri = `${window.location.origin}/`;
+    // The callback above drops the query string, so the page somebody was
+    // trying to reach has to be put aside before the flow starts.
+    captureReturnTo();
     configureAuth({
       getToken: async () => {
         // Never ask keycloak-js to refresh a token before the initial OIDC
@@ -307,7 +311,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (authenticated && keycloak.tokenParsed) {
           setIdentity(toIdentity(keycloak.tokenParsed as TokenClaims, config.oidc?.clientId ?? ''));
           setStatus('authenticated');
-          void openBackendSession();
+          // Awaited, unlike the ordinary case: the destination is reached
+          // through the proxy, which refuses without the cookie. Navigating
+          // before it exists sends the browser straight back here, forever.
+          void openBackendSession().then(() => {
+            const target = takeReturnTo();
+            if (target) window.location.replace(target);
+          });
         } else {
           setStatus('anonymous');
         }
