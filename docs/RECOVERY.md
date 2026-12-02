@@ -31,10 +31,33 @@ protects, and the copy that leaves the site is itself copied.
 **What no number of copies covers: a deletion made with valid credentials.**
 Every layer above answers the question "what if something breaks". None of them
 answers "what if somebody with the key removes it on purpose, and the removal
-replicates". The protections against that are different in kind - object
-versioning or an object lock on the bucket, and a credential that cannot delete
-- and they are worth checking rather than assuming, because the arrangement
-otherwise looks complete enough that nobody looks.
+replicates".
+
+**Checked on 2026-12-02, and it was as bad as the paragraph feared.** Both
+buckets had versioning *disabled*, no object lock, no lifecycle rule, and the
+backup credential could delete: a probe object was written, deleted and was
+gone for good. That credential sits in the cluster, in the credential bundle,
+and on the host that backs Mercure up - so a compromise of any of them reached
+every backup, permanently. The ransomware playbook, with nothing in the way.
+
+**Now versioned, on both buckets.** Cellar accepts `PutBucketVersioning` and a
+lifecycle rule; versioning is `Enabled` and non-current versions expire after 60
+days, which bounds the growth that Longhorn's own pruning would otherwise
+accumulate. Proven rather than assumed, on each bucket: an object was written,
+deleted, confirmed gone from the normal view, then recovered intact from its
+retained version.
+
+**What this does not do, and it matters.** Versioning defeats a *plain* delete -
+a buggy retention job, an `rm` in the wrong window, the tooling a commodity
+ransomware actor uses. It does not defeat somebody who knows to purge the
+versions too: the same credential can delete a version, which is exactly how the
+probe above was cleaned up afterwards. Real immutability needs an object lock,
+and on S3 that can only be turned on when a bucket is *created* - so it means
+new buckets and a migration, not a setting. The other answer, and the better
+one, is a copy whose credential the cluster never holds: a mirror pulled from a
+machine the cluster cannot reach. Neither is done.
+
+
 
 **A PBS snapshot of a running machine is crash-consistent, not
 application-consistent.** It captures Longhorn volumes mid-write. What comes
