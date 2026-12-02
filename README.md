@@ -116,7 +116,8 @@ or re-teach a workflow.
 | Outbound network access | Cluster policy | Controlled egress, requested and decided |
 | Regulated (HDS) datasets | — | Restricted download, audited reads |
 | Agent runtime, tools, workflow scheduler | — | Included, with governance and export |
-| Backups, restore, API tokens | — | Scheduled, off-site, rehearsed |
+| API tokens for scripts and pipelines | Included | Included |
+| Backups and restore | — | Scheduled, off-site, rehearsed |
 | Continuous platform validation | — | Scheduled suites and alerting |
 | In-platform assistant | — | Included, OpenAI-compatible API |
 | Support | Issues on GitHub | Commercial agreement |
