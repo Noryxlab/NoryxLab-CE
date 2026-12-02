@@ -5,7 +5,7 @@
 <h1 align="center">NoryxLab Community Edition</h1>
 
 <p align="center">
-  The open source data science platform that stays on your infrastructure.
+  The open source data science and AI platform that stays on your infrastructure.
 </p>
 
 <p align="center">
