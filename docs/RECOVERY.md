@@ -63,6 +63,37 @@ Noryx you need these.
 A third, optional: **`NORYX_IDENTITY_BACKUP_KEY`**. It is inside the credential
 bundle, so keeping it separately is belt and braces rather than a requirement.
 
+## The bundle is produced weekly, since 2026-12-02
+
+Until that date `backup-credentials.sh` was a script somebody had to remember
+to run, and the gap showed exactly where you would expect: the datacenter had
+a bundle, **EMSE had never produced one** - its `noryx-recovery-key` secret did
+not exist. So the installation that carries the regulated data was the one
+where a restore would have brought back the data and then stopped, with no way
+to reconstitute the credentials the platform needs to serve it. Three layers of
+backup, and the fourth thing - the keys to start the machine again - absent.
+
+It now runs from a systemd timer on each control-plane node,
+`noryx-credential-backup.timer`, Sundays at 04:30 with a randomised delay. The
+script lives at `/usr/local/lib/noryx/backup-credentials.sh`, installed from
+this repository; `/etc/noryx/credential-backup.env` carries only the registry
+the image comes from, which differs between installations. A timer on the node
+rather than a CronJob in the cluster, deliberately: the script reads the
+secrets through `kubectl` and a CronJob would have needed a ServiceAccount able
+to read every one of them, which is a new standing privilege created to protect
+against losing the cluster.
+
+**Verified rather than assumed, the same day.** The object was fetched back
+from Cellar, decrypted and listed from inside the cluster: seven secrets,
+11,776 bytes, `noryx-backup-target.yaml` carrying its eleven fields. A backup
+whose restore has not been read back is a file, not a backup.
+
+That verification also found the archive was shipping the ConfigMap's symlink
+farm - every file twice, plus `..data` and a timestamped directory - because it
+ran `tar cf - .` over a mount where each name is a symlink. Fixed to
+`tar chf - *.yaml`, which halved the object and, more to the point, means
+whoever extracts it under pressure gets seven files and nothing to decipher.
+
 ## Before any of this: the target has to exist
 
 An installation with no `noryx-backup-target` secret still schedules backup
