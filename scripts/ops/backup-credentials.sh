@@ -75,6 +75,11 @@ open(path, "w").write("\n".join(out) + "\n")
 PY
     kept=$((kept + 1))
   else
+    # The redirection above created the file before kubectl failed, so an
+    # absent secret otherwise rides along as an empty YAML: the count says six
+    # and the archive holds seven, one of them hollow. Found on 2026-12-02 by
+    # reading a bundle back - which is the only way anybody finds this.
+    rm -f "${work}/${name}.yaml"
     echo "  note: ${name} does not exist here, skipped"
   fi
 done
