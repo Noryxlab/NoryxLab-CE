@@ -125,7 +125,13 @@ spec:
             - |
               set -e
               cd /bundle
-              tar cf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:RECOVERY_KEY -out /tmp/credentials.tar.enc
+              # -h and an explicit glob, not "tar cf - .": /bundle is a
+              # ConfigMap mount, so every file is a symlink into a timestamped
+              # ..data directory. Archiving the directory itself shipped that
+              # whole farm - the real files twice, plus ..data and a dated
+              # folder - which doubled the object and handed whoever restores
+              # it a tree to decipher. A recovery artefact should be boring.
+              tar chf - *.yaml | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:RECOVERY_KEY -out /tmp/credentials.tar.enc
               mc --config-dir /tmp/.mc cp /tmp/credentials.tar.enc "target/\$BUCKET/\$OBJECT"
               echo "shipped \$OBJECT (\$(wc -c < /tmp/credentials.tar.enc) bytes encrypted)"
           env:
