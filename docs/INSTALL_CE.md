@@ -182,20 +182,35 @@ registry lag behind, because the product is built and shipped as Enterprise and
 nothing exercised the Community chain. Build from the tag you pinned at step 1
 rather than pulling a published Community image, and check the tag you get.
 
-Create the pull secret in both namespaces after they exist:
+Create the registry secrets in both namespaces after they exist. The script
+prompts for the robot's password instead of taking it as an argument, which
+keeps a long-lived registry credential out of the shell history and out of the
+process list, and it proves the credential by pulling an image before anything
+depends on it:
 
 ```bash
 kubectl create namespace noryx --dry-run=client -o yaml | kubectl apply -f -
 kubectl create namespace noryx-loads --dry-run=client -o yaml | kubectl apply -f -
 
-for namespace in noryx noryx-loads; do
-  kubectl -n "$namespace" create secret docker-registry harbor-regcred \
-    --docker-server="$HARBOR_HOST" \
-    --docker-username="$HARBOR_USERNAME" \
-    --docker-password="$HARBOR_PASSWORD" \
-    --dry-run=client -o yaml | kubectl apply -f -
-done
+REGISTRY="$HARBOR_HOST" ROBOT='robot$noryx' \
+  ./scripts/ops/set-registry-credentials.sh
 ```
+
+Two secrets, with different jobs. `harbor-regcred` is what the kubelet pulls
+with and what the in-cluster image builds push with, so it is needed in both
+namespaces. `harbor-api-credentials` is what the backend reads the registry API
+with: image sizes, digests, vulnerability counts, and deleting an environment
+image the platform itself built.
+
+The robot therefore needs **pull** on the control-plane and environment
+projects, and **push and delete** on the environment project. Harbor prefixes
+system robot accounts with `robot$`, and that prefix is part of the username.
+
+Where the credentials are placed by something else - an external secret
+manager, or a platform team that owns the registry - set
+`harbor_credentials_managed_externally: true` for the Ansible path. The role
+then verifies the secrets are present instead of creating them, and stops if
+they are not.
 
 For a production registry, mount its CA certificate as the optional
 `harbor-ca` secret and set `NORYX_HARBOR_INSECURE_SKIP_VERIFY=false`. Do not
