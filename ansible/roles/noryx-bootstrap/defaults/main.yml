@@ -37,3 +37,28 @@ noryx_bootstrap_email: admin@example.org
 # The default stays false, because supplying the robot account is the normal
 # case and a silent skip would produce pods stuck on ImagePullBackOff.
 harbor_credentials_managed_externally: false
+
+# Which images this installation runs.
+#
+# The role had no way to say, so it deployed whatever tag the public base
+# manifests happened to carry - `noryx-backend:0.5.188-dev` and
+# `noryx-backend:latest` for the mail bridge, neither of which is a release
+# anyone chose. The documented manual path solves this with a private overlay;
+# the automated path had no equivalent, which is how a run that reported
+# success could leave a cluster pulling a tag that no longer exists.
+#
+# Empty means "leave the base manifest alone", so an installation that renders
+# its own manifests is unaffected. Set them to what
+# `scripts/ops/build-ce-images.sh` printed, by tag or by digest - a digest is
+# better, since a tag says what was asked for and a digest says what runs.
+noryx_backend_image: ""
+noryx_frontend_image: ""
+
+# The backup jobs ship as placeholders on purpose: their images are the
+# operator's choice of base, not the product's. They have to be filled in all
+# the same - a CronJob with `POSTGRES_IMAGE_PLACEHOLDER` applies cleanly and
+# then fails at its first scheduled run, in the middle of the night, on the one
+# job whose failure nobody notices until a restore is needed.
+noryx_keycloak_image: ""
+noryx_postgres_image: ""
+noryx_backup_image: ""

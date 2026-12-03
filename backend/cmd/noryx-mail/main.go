@@ -51,23 +51,20 @@ func main() {
 	switch mode {
 	case "bridge":
 		if err := runBridge(); err != nil {
-			log.Fatalf("pont: %v", err)
+			log.Fatalf("bridge: %v", err)
 		}
 	case "relay":
 		if err := runRelay(); err != nil {
-			log.Fatalf("relai: %v", err)
+			log.Fatalf("relay: %v", err)
 		}
 	default:
-		log.Fatalf("NORYX_MAIL_MODE doit valoir bridge ou relay (recu %q)", mode)
+		log.Fatalf("NORYX_MAIL_MODE must be bridge or relay (got %q)", mode)
 	}
 }
 
 func runBridge() error {
 	relayURL := env("NORYX_MAIL_RELAY_URL", "")
 	token := env("NORYX_MAIL_TOKEN", "")
-	if relayURL == "" || token == "" {
-		return errors.New("NORYX_MAIL_RELAY_URL et NORYX_MAIL_TOKEN sont requis")
-	}
 	address := env("NORYX_MAIL_LISTEN_ADDR", ":1025")
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
@@ -75,10 +72,36 @@ func runBridge() error {
 	}
 	server := &smtpServer{
 		hostname: env("NORYX_MAIL_HOSTNAME", "noryx-mail"),
-		deliver:  newBridge(relayURL, token),
 	}
-	log.Printf("pont smtp sur %s, relai %s", address, relayURL)
+	// An installation that sends no mail is a legitimate installation, and the
+	// bridge used to refuse to start without a relay. That put a pod in
+	// CrashLoopBackOff on every new cluster, among healthy ones, which an
+	// operator reasonably reads as normal because nothing in the installation
+	// procedure creates this secret - found on 2026-12-03 on a clean install.
+	//
+	// So it listens either way, and says which of the two it is. Unconfigured,
+	// it accepts the connection and refuses the envelope: Keycloak's invitation
+	// then fails at the point of sending, where the error is attached to the
+	// action someone just took, instead of the platform starting with a broken
+	// component nobody connects to the mail that never arrived.
+	if relayURL == "" || token == "" {
+		server.deliver = unconfiguredBridge{}
+		log.Printf("smtp bridge on %s, no relay configured: mail will be refused", address)
+	} else {
+		server.deliver = newBridge(relayURL, token)
+		log.Printf("smtp bridge on %s, relaying to %s", address, relayURL)
+	}
 	return server.serve(listener)
+}
+
+// unconfiguredBridge is what the bridge delivers with when it has no relay.
+// Refusing at delivery rather than at start-up is the whole point: the error
+// reaches whoever asked for the mail.
+type unconfiguredBridge struct{}
+
+func (unconfiguredBridge) deliver(envelope) error {
+	return errors.New("no mail relay configured: set NORYX_MAIL_RELAY_URL and " +
+		"NORYX_MAIL_TOKEN in the noryx-mail-bridge secret")
 }
 
 func runRelay() error {
@@ -88,13 +111,13 @@ func runRelay() error {
 	password := env("NORYX_MAIL_SMTP_PASSWORD", "")
 	senders := strings.Split(env("NORYX_MAIL_ALLOWED_SENDERS", ""), ",")
 	if token == "" || host == "" || username == "" || password == "" {
-		return errors.New("NORYX_MAIL_TOKEN, _SMTP_HOST, _SMTP_USERNAME et _SMTP_PASSWORD sont requis")
+		return errors.New("NORYX_MAIL_TOKEN, _SMTP_HOST, _SMTP_USERNAME and _SMTP_PASSWORD are required")
 	}
 	// Sans liste d'expediteurs, ce service est un relai ouvert des que le jeton
 	// fuit. Refuser de demarrer est la seule reponse qui ne se decouvre pas
 	// trop tard.
 	if strings.TrimSpace(strings.Join(senders, "")) == "" {
-		return errors.New("NORYX_MAIL_ALLOWED_SENDERS est requis : sans lui ce relai est ouvert")
+		return errors.New("NORYX_MAIL_ALLOWED_SENDERS is required: without it this relay is open")
 	}
 	limit, err := strconv.Atoi(env("NORYX_MAIL_HOURLY_LIMIT", "200"))
 	if err != nil || limit <= 0 {
@@ -112,7 +135,7 @@ func runRelay() error {
 		Handler:           service.routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("relai sur %s, soumission vers %s, %d messages/heure", address, host, limit)
+	log.Printf("relay on %s, submitting to %s, %d messages/hour", address, host, limit)
 	log.Printf("expediteurs autorises: %s", strings.Join(senders, " "))
 	return server.ListenAndServe()
 }

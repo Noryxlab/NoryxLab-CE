@@ -70,6 +70,25 @@ noryx_bootstrap_user: admin
 noryx_bootstrap_email: admin@example.org
 noryx_bootstrap_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
 
+# --- Which images this installation runs -------------------------------------
+#
+# Set these to what scripts/ops/build-ce-images.sh printed. By tag, or better by
+# digest: a tag says what was asked for, a digest says what the cluster runs.
+#
+# Leave them empty and the installation deploys whatever the public base
+# manifests carry, which is not a release anyone chose.
+
+noryx_backend_image: harbor.example.org/noryx-ce/noryx-backend:0.7.0
+noryx_frontend_image: harbor.example.org/noryx-ce/noryx-frontend:ce-web-0.7.0
+
+# The backup jobs' base images. They ship as placeholders because the choice is
+# the operator's, and a placeholder applies cleanly then fails at the job's
+# first scheduled run - on the one job whose failure nobody notices until a
+# restore is needed.
+noryx_keycloak_image: harbor.example.org/noryx-ce/keycloak:26.6.2
+noryx_postgres_image: harbor.example.org/noryx-ce/postgres:16
+noryx_backup_image: harbor.example.org/noryx-ce/noryx-identity-backup:0.1.0
+
 # --- Pinned versions ---------------------------------------------------------
 #
 # Defaults match the two running installations. Override only with a test

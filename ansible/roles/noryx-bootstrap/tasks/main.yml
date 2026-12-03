@@ -54,6 +54,57 @@
   args:
     executable: /bin/bash
 
+# Pinned after the domain and registry substitution, so an image given here
+# wins over anything the base carried.
+- name: Pin the images this installation runs
+  ansible.builtin.replace:
+    path: "{{ noryx_deploy_path }}/deploy/k8s/base/{{ item.file }}"
+    regexp: "{{ item.regexp }}"
+    replace: "\\1{{ item.image }}"
+  loop:
+    - file: noryx-api.yaml
+      regexp: '^(\s*image: ).*noryx-backend:.*$'
+      image: "{{ noryx_backend_image }}"
+    - file: noryx-frontend.yaml
+      regexp: '^(\s*image: ).*noryx-frontend:.*$'
+      image: "{{ noryx_frontend_image }}"
+    # The mail bridge is the backend image started with another command, so it
+    # follows the backend and must never be left on a moving tag.
+    - file: noryx-mail-bridge.yaml
+      regexp: '^(\s*image: ).*noryx-backend:.*$'
+      image: "{{ noryx_backend_image }}"
+    - file: noryx-backup-cronjobs.yaml
+      regexp: '^(\s*image: )KEYCLOAK_IMAGE_PLACEHOLDER$'
+      image: "{{ noryx_keycloak_image }}"
+    - file: noryx-backup-cronjobs.yaml
+      regexp: '^(\s*image: )POSTGRES_IMAGE_PLACEHOLDER$'
+      image: "{{ noryx_postgres_image }}"
+    - file: noryx-backup-cronjobs.yaml
+      regexp: '^(\s*image: )BACKUP_IMAGE_PLACEHOLDER$'
+      image: "{{ noryx_backup_image }}"
+  when: item.image | length > 0
+  loop_control:
+    label: "{{ item.file }} -> {{ item.image | default('unchanged') }}"
+
+# Said out loud rather than discovered at three in the morning. A placeholder
+# image applies cleanly and only fails when the job first runs.
+- name: Report backup images left as placeholders
+  ansible.builtin.shell: |
+    set -euo pipefail
+    grep -n 'PLACEHOLDER' {{ noryx_deploy_path }}/deploy/k8s/base/noryx-backup-cronjobs.yaml || true
+  args:
+    executable: /bin/bash
+  register: leftover_placeholders
+  changed_when: false
+
+- name: Warn about backup jobs that cannot run
+  ansible.builtin.debug:
+    msg: >-
+      These backup jobs still carry placeholder images and will fail at their
+      first scheduled run: {{ leftover_placeholders.stdout_lines | join('; ') }}.
+      Set noryx_keycloak_image, noryx_postgres_image and noryx_backup_image.
+  when: leftover_placeholders.stdout | length > 0
+
 - name: Verify no manifest still targets the default namespace
   ansible.builtin.shell: |
     set -euo pipefail
@@ -168,20 +219,19 @@
     mode: "0755"
   when: noryx_bootstrap_realm | bool
 
-- name: Wait for Keycloak to answer
-  ansible.builtin.shell: |
-    set -euo pipefail
-    pod="$(kubectl -n {{ noryx_namespace }} get pod -l app=keycloak -o jsonpath='{.items[0].metadata.name}')"
-    kubectl -n {{ noryx_namespace }} exec "$pod" -- \
-      curl -sf -o /dev/null http://127.0.0.1:8080/auth/realms/master
-  args:
-    executable: /bin/bash
+# Through the probe the manifest already declares, not through a second check
+# of our own. Keycloak's readiness probe is an HTTP GET on
+# /auth/realms/master, so a Ready pod *is* a Keycloak answering on that path.
+#
+# The first version of this task ran `curl` inside the container and failed
+# thirty times in a row: the Keycloak image has no curl, and no wget either.
+# Duplicating a check with a tool the image does not carry tests the tool.
+- name: Wait for Keycloak to be ready
+  ansible.builtin.command: >-
+    kubectl -n {{ noryx_namespace }} wait --for=condition=Ready
+    pod -l app=keycloak --timeout=300s
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
-  register: keycloak_ready
-  retries: 30
-  delay: 10
-  until: keycloak_ready is succeeded
   changed_when: false
   when: noryx_bootstrap_realm | bool
 
