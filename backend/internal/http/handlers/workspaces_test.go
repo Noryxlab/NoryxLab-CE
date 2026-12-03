@@ -166,7 +166,12 @@ func TestWorkspaceBootstrapConfiguresContinueAssistant(t *testing.T) {
 	config := continueDeveloperAssistantConfig("https://datalab.example.org/", "developer-token", "Premyom")
 	script := workspaceBootstrapScript("vscode", "workspace-id", "", "stef", "admin@example.org", false, "/home/noryx/.noryx-profile", "/mnt", nil, 0, config, false, 0, nil)
 	for _, expected := range []string{
-		"/opt/noryx-vscode/extensions",
+		// The extensions the image provides are no longer copied into the
+		// profile: they live in the editor's own extensions directory and load
+		// as system extensions. What the bootstrap still does with them is
+		// remove the copies an older installation made, which is what this
+		// line asserts.
+		"/opt/openvscode-server/extensions",
 		"chmod 755 /mnt/lost+found",
 		"/home/noryx/.continue/config.yaml",
 		"--user-data-dir '/home/noryx/.noryx-profile/vscode/data'",
