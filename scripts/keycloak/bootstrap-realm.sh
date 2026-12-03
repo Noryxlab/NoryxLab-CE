@@ -30,6 +30,22 @@ ADMIN_PASS="${ADMIN_PASS:-change-me}"
 BOOTSTRAP_USER="${BOOTSTRAP_USER:-stef}"
 BOOTSTRAP_PASS="${BOOTSTRAP_PASS:-change-me-stef}"
 BOOTSTRAP_EMAIL="${BOOTSTRAP_EMAIL:-admin@example.org}"
+# Keycloak's declarative user profile marks firstName and lastName required,
+# so an account created without them is "not fully set up" - and that is not a
+# cosmetic gap:
+#
+#   - the direct access grant refuses it outright, with
+#     error="resolve_required_actions". That breaks this repository's own
+#     scripts/verify-api-contracts.sh and scripts/seed-test-data.sh, which
+#     obtain their tokens that way.
+#   - at the first browser sign-in the person is shown a profile form they
+#     were not told to expect.
+#
+# Found on 2026-12-03, on an installation where everything else was green.
+# They default to the username because inventing a name for somebody is worse
+# than an obvious placeholder they correct on their own profile page.
+BOOTSTRAP_FIRST_NAME="${BOOTSTRAP_FIRST_NAME:-${BOOTSTRAP_USER}}"
+BOOTSTRAP_LAST_NAME="${BOOTSTRAP_LAST_NAME:-${BOOTSTRAP_USER}}"
 API_CLIENT_ID="${API_CLIENT_ID:-noryx-api}"
 FRONTEND_CLIENT_ID="${FRONTEND_CLIENT_ID:-noryx-frontend}"
 # The platform's public name, which is what the redirect URIs are built from.
@@ -149,7 +165,9 @@ else
     -s username="$BOOTSTRAP_USER" \
     -s enabled=true \
     -s email="$BOOTSTRAP_EMAIL" \
-    -s emailVerified=true >/dev/null
+    -s emailVerified=true \
+    -s firstName="$BOOTSTRAP_FIRST_NAME" \
+    -s lastName="$BOOTSTRAP_LAST_NAME" >/dev/null
   # Set only on creation. Re-running the installer must not reset a password an
   # administrator has since changed - and once `harden-realm.sh` has applied
   # `passwordHistory(3)`, setting the same one again is refused outright.
