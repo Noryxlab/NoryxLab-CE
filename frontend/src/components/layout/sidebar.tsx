@@ -129,7 +129,7 @@ const ADMIN_GROUPS: { labelKey: TranslationKey; items: NavItem[] }[] = [
   {
     labelKey: 'adminNav.compliance',
     items: [
-      { to: '/admin/audit', labelKey: 'nav.audit', icon: ScrollText },
+      { to: '/admin/audit', labelKey: 'nav.audit', icon: ScrollText, enterpriseOnly: true },
       { to: '/admin/inventory', labelKey: 'nav.inventory', icon: Boxes },
       { to: '/admin/data', labelKey: 'nav.dataGovernance', icon: Share2, enterpriseOnly: true },
       // Les agents figurent ici et non dans les ressources : ce qu'on vient y
@@ -206,6 +206,19 @@ export function Sidebar({
   // Une entree Enterprise n'apparait que la ou le module est deploye. Le
   // filtre ne regardait que adminOnly, donc enterpriseOnly etait inerte ici :
   // un lien vers une section absente mene a un refus, pas a une decouverte.
+  //
+  // Cacher plutot que griser, et c'est un choix de positionnement avant d'etre
+  // un choix d'interface. La Community Edition est vendue comme le vrai coeur
+  // du produit, pas comme une demonstration bridee - une console couverte de
+  // cadenas dit exactement le contraire, a la personne meme qui evalue si l'on
+  // est serieux. La decouverte de l'Enterprise a sa place sur la page des
+  // editions et dans la conversation commerciale ; l'interieur du produit n'est
+  // pas un panneau publicitaire.
+  //
+  // Constate le 03/12/2026 sur une installation CE neuve : l'audit etait la
+  // seule des quatre sections Enterprise a ne pas porter ce drapeau, donc la
+  // seule a s'afficher puis a repondre "no such endpoint". Un oubli, pas une
+  // exception - les trois autres respectaient deja la regle.
   const aiServices = useAIServices();
   const globalItems = GLOBAL_ITEMS.filter((item) => {
     if (item.adminOnly && !administers) return false;
