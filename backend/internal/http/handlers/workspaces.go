@@ -1632,12 +1632,34 @@ func workspaceBootstrapScript(
 		// name cannot take anything a person installed themselves. Whatever
 		// else is in there is theirs, and is left exactly as it is.
 		lines = append(lines,
+			// Matched on the extension's identity, not its directory name.
+			//
+			// A directory is named <publisher>.<name>-<version>[-<target>], so
+			// comparing names exactly misses the case that matters most: the
+			// image has a newer version of the same extension. Measured on
+			// 2026-12-03, the first run of this cleanup left
+			// charliermarsh.ruff-2026.92.0 in a profile while the image
+			// carried 2026.98.0 - the two coexisted, and the profile's copy,
+			// being a user extension, won. A stale extension, silently
+			// preferred, which is exactly what this block exists to prevent.
+			//
+			// The version is stripped at the first dash followed by a digit,
+			// which leaves the identifier for every form these names take:
+			// ms-python.vscode-pylance-2026.4.1 and
+			// ms-toolsai.jupyter-keymap-1.1.2 both reduce correctly, and a
+			// built-in with no version in its name is unchanged.
 			"if [ -d /opt/openvscode-server/extensions ]; then",
+			"  noryx_fournies=\"\"",
+			"  for noryx_img in /opt/openvscode-server/extensions/*; do",
+			"    [ -d \"$noryx_img\" ] || continue",
+			"    noryx_fournies=\"$noryx_fournies $(basename \"$noryx_img\" | sed 's/-[0-9].*$//')\"",
+			"  done",
 			fmt.Sprintf("  for noryx_ext in %s/*; do", shellQuote(extensionsDir)),
 			"    [ -d \"$noryx_ext\" ] || continue",
-			"    if [ -d \"/opt/openvscode-server/extensions/$(basename \"$noryx_ext\")\" ]; then",
-			"      rm -rf \"$noryx_ext\" || true",
-			"    fi",
+			"    noryx_id=\"$(basename \"$noryx_ext\" | sed 's/-[0-9].*$//')\"",
+			"    for noryx_f in $noryx_fournies; do",
+			"      if [ \"$noryx_f\" = \"$noryx_id\" ]; then rm -rf \"$noryx_ext\" || true; break; fi",
+			"    done",
 			"  done",
 			// VS Code's manifest of the directory, rebuilt from what is on
 			// disk when it is absent. Removing it is how the entries for the

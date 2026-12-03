@@ -82,6 +82,18 @@
     - file: noryx-mail-bridge.yaml
       regexp: '^(\s*image: ).*noryx-backend:.*$'
       image: "{{ noryx_backend_image }}"
+    - file: noryx-api.yaml
+      regexp: '^(\s*value: )"[^"]*noryx-vscode:[^"]*"$'
+      image: '"{{ noryx_workspace_vscode_image }}"'
+    - file: noryx-api.yaml
+      regexp: '^(\s*value: )"[^"]*noryx-jupyter:[^"]*"$'
+      image: '"{{ noryx_workspace_jupyter_image }}"'
+    - file: noryx-api.yaml
+      regexp: '^(\s*value: )"[^"]*noryx-rstudio:[^"]*"$'
+      image: '"{{ noryx_workspace_rstudio_image }}"'
+    - file: noryx-api.yaml
+      regexp: '^(\s*value: )"[^"]*noryx-runtime:[^"]*"$'
+      image: '"{{ noryx_workspace_runtime_image }}"'
     - file: noryx-backup-cronjobs.yaml
       regexp: '^(\s*image: )KEYCLOAK_IMAGE_PLACEHOLDER$'
       image: "{{ noryx_keycloak_image }}"

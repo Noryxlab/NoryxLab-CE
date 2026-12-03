@@ -62,3 +62,17 @@ noryx_frontend_image: ""
 noryx_keycloak_image: ""
 noryx_postgres_image: ""
 noryx_backup_image: ""
+
+# The workspace environment images.
+#
+# Same gap as the control-plane images above, for the same reason: the role
+# deployed whatever tag the public base carried, and an environment image that
+# has moved leaves the platform asking Kubernetes for a tag the registry does
+# not hold - which is invisible until somebody launches a workspace and gets
+# ImagePullBackOff while every health check reports green.
+#
+# Empty means "leave the base manifest alone".
+noryx_workspace_vscode_image: ""
+noryx_workspace_jupyter_image: ""
+noryx_workspace_rstudio_image: ""
+noryx_workspace_runtime_image: ""
