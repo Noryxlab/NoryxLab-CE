@@ -67,5 +67,17 @@ spec:
       services:
         - name: noryx-frontend
           port: 80
+  # `le` is a resolver name, not a configuration: it has to exist in the
+  # Traefik that serves this route, and nothing in this repository creates it.
+  # A missing resolver is silent - Traefik answers in TLS with its own
+  # self-signed certificate while ACME fails in the background - so the symptom
+  # is a browser warning, not an error in any log an operator would think to
+  # read.
+  #
+  # On the Traefik that k3s ships, the resolver is declared through a
+  # HelmChartConfig and not through command-line arguments; the command is in
+  # step 5 of docs/INSTALL_CE.md. Behind an external edge that already
+  # terminates TLS, delete this `tls` block in the overlay instead of
+  # configuring a resolver that would compete with it.
   tls:
     certResolver: le

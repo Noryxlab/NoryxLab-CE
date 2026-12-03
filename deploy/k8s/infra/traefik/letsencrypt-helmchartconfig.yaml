@@ -1,3 +1,12 @@
+# The certificate resolver the platform's IngressRoutes name, and the volume it
+# stores certificates on.
+#
+# The Traefik k3s bundles is managed by Helm, so it is configured through a
+# HelmChartConfig: command-line arguments added to the deployment are lost on
+# the next chart reconciliation. `noryx-api-ingressroute.yaml` asks for a
+# resolver called `le`; if this is not applied, Traefik serves the platform
+# with its own self-signed certificate and ACME fails without an error anyone
+# would see.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -17,3 +26,22 @@ spec:
       accessMode: ReadWriteOnce
       size: 1Gi
       path: /data
+
+    # Traefik runs as uid 65532 and has to create `acme.json` on this volume.
+    # Whether it can depends on the storage class, which is why this block is
+    # here: `local-path` hands out a world-writable directory, so both running
+    # installations work without it, while a Longhorn volume is a formatted
+    # filesystem whose root belongs to root. Traefik then dies on
+    # "touch: /data/acme.json: Permission denied" and the platform has no
+    # certificate - found on 2026-12-03 on a clean installation.
+    #
+    # `fsGroup` makes the kubelet hand the volume to Traefik's group at mount
+    # time. The alternative found in most recipes is an init container running
+    # as root to chown the directory, which works and gives a root container in
+    # the ingress path for the life of the installation.
+    podSecurityContext:
+      fsGroup: 65532
+      fsGroupChangePolicy: OnRootMismatch
+      runAsGroup: 65532
+      runAsNonRoot: true
+      runAsUser: 65532

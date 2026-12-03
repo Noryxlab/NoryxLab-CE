@@ -52,16 +52,33 @@ spec:
               value: "bridge"
             - name: NORYX_MAIL_LISTEN_ADDR
               value: ":1025"
+            # `optional: true` on both, because nothing in the installation
+            # procedure creates this secret and an installation that sends no
+            # mail is a legitimate one. Without it the pod sat in
+            # CreateContainerConfigError on every new cluster - a broken pod
+            # among healthy ones, which an operator reasonably reads as normal
+            # because the guide never mentions it. Found on 2026-12-03.
+            #
+            # Absent the relay, the bridge starts, accepts SMTP and refuses to
+            # forward: Keycloak's invitations fail at the point of sending,
+            # where the error is visible, instead of the platform failing to
+            # start. To enable it, create the secret and restart:
+            #
+            #   kubectl -n noryx create secret generic noryx-mail-bridge \
+            #     --from-literal=NORYX_MAIL_RELAY_URL=https://... \
+            #     --from-literal=NORYX_MAIL_TOKEN=...
             - name: NORYX_MAIL_RELAY_URL
               valueFrom:
                 secretKeyRef:
                   name: noryx-mail-bridge
                   key: NORYX_MAIL_RELAY_URL
+                  optional: true
             - name: NORYX_MAIL_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: noryx-mail-bridge
                   key: NORYX_MAIL_TOKEN
+                  optional: true
           ports:
             - containerPort: 1025
               name: smtp

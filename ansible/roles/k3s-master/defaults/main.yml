@@ -1,0 +1,21 @@
+---
+# Kubernetes version, pinned.
+#
+# This default did not exist until 2026-12-03 and the role failed on an
+# undefined variable, so nobody could run `bootstrap-demo.yml` without
+# knowing to pass it. The manual guide had the opposite problem: it piped
+# `get.k3s.io` unpinned, which on 2026-12-03 installed v1.37.2 - seven minor
+# versions ahead of anything this product has ever been run on.
+#
+# This is the version both production installations run, which is the only
+# version the platform is known to work against. It also fixes the bundled
+# Traefik at 25.0.3 (v2.10.5), which matters: the IngressRoute manifests use
+# the `traefik.io` API group and the entry point names that release provides.
+#
+# Raising it is a deliberate upgrade with a test behind it, not a default.
+k3s_version: v1.30.2+k3s2
+
+# Keep the Traefik that k3s bundles. It serves the platform's IngressRoutes
+# and its ACME resolver; disable it only when an ingress controller is already
+# installed, and then provide the routes yourself.
+k3s_disable_traefik: "false"

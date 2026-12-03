@@ -9,6 +9,35 @@ advanced audit, controlled egress, backup operations or regulated-data
 workflows. Those are not hidden in CE manifests and cannot be enabled with a
 configuration switch.
 
+## Two paths, and which one to take
+
+This repository ships an Ansible installer, and it is the supported path. It
+performs steps 2 to 7 below - the toolchain, Kubernetes, Helm, Longhorn,
+observability, the manifests, the secrets and the identity realm - in one run:
+
+```bash
+cd ansible
+ansible-playbook -i inventory/my-cluster.ini playbooks/bootstrap-demo.yml \
+  -e @/path/to/private/vars.yml --ask-vault-pass
+```
+
+Start at [bootstrap a host](BOOTSTRAP_VM.md), fill in
+`ansible/inventory/example-vars.yml`, and come back here at
+[step 3](#3-prepare-the-registry-and-runtime-images) to build the images and at
+[step 5](#5-configure-dns-and-tls) for DNS and TLS. Those two are the steps no
+automation can own: one needs a registry login, the other needs DNS.
+
+The rest of this page is the same installation performed by hand. Read it when
+the automated path has to be adapted to an existing cluster, when a step has to
+be audited, or when something has gone wrong and the question is which piece.
+Every manual step below corresponds to a role, and the roles are the tested
+version.
+
+Until 2026-12-03 this page did not mention Ansible at all, so the manual path
+was the published one - and the roles turned out to supply exactly what reading
+the page left an operator to discover: Helm, the kubeconfig, Longhorn, and the
+realm.
+
 ## 0. Choose the installation boundary
 
 Before running a command, decide and record these values. They become the
@@ -58,12 +87,37 @@ kubectl auth can-i create deployments --namespace noryx-loads
 kubectl auth can-i create secrets --namespace noryx
 kubectl auth can-i create secrets --namespace noryx-loads
 helm version
-docker version
+git --version
 ```
 
-For persistent workspaces, verify that the selected storage class supports the
-access mode configured for project and profile volumes. The default is
-`ReadWriteMany`; a block-only storage class will leave workspaces pending.
+`helm` and `git` are checked here because the installation does not get much
+further without them, and a fresh k3s host has neither. Helm is not a
+convenience: `install-s3-csi.sh`, three paragraphs below, stops on its ninth
+line with `helm: not found`. The Ansible `common` and `helm` roles install both.
+
+There is deliberately no `docker version` in this list. Nothing on the platform
+host builds images - that happens on the build host, see
+[step 3](#3-prepare-the-registry-and-runtime-images) - and this page asked for
+a Docker that was never needed and was never installed.
+
+Also confirm there is exactly one default storage class, and that it is the one
+you intend:
+
+```bash
+kubectl get storageclass
+```
+
+Two classes marked default is a state Kubernetes accepts and nobody chose: the
+volume goes to whichever the API server picks. A fresh k3s cluster has
+`local-path`, which is **ReadWriteOnce**; project and profile volumes are
+`ReadWriteMany` and will sit pending on it forever. Longhorn's chart marks its
+own class default without unmarking `local-path`, so installing it produces
+exactly that ambiguity - clear it with:
+
+```bash
+kubectl patch storageclass local-path \
+  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+```
 
 Install the S3 CSI driver before the first dataset is mounted:
 
@@ -100,10 +154,33 @@ CATALOG_FILE=/path/to/installation/essential-images.txt \
   ./scripts/ops/sync-images-to-harbor.sh
 ```
 
-Build and push the selected CE backend, frontend and system workspace images
-under immutable tags. The images configured for `noryx-backend`,
-`noryx-frontend`, `NORYX_PROJECT_FILES_IMAGE` and each workspace IDE must all
-refer to the same approved release set.
+Then build and push the two control-plane images. Run this on the build host;
+it needs Docker and a registry login, which is why it is not part of the
+Ansible run.
+
+```bash
+REGISTRY="$HARBOR_HOST" VERSION=<release-tag> \
+  ./scripts/ops/build-ce-images.sh
+```
+
+The version is compiled into the backend binary and written into the
+frontend's `/version.json`, so a running platform can always be asked which
+release it is. Moving tags are refused: `validate-installation-manifest.sh` at
+step 4 rejects `:latest`, and that rejection is the reason.
+
+The script prints the digests it pushed. Record them with the installation -
+a tag says what was asked for, a digest says what the cluster runs.
+
+The workspace environment images are **not** built here. The platform builds
+them itself once it is running, from `noryx-environment-rebuild.yaml`. What
+must agree is the release set: `noryx-backend`, `noryx-frontend`,
+`NORYX_PROJECT_FILES_IMAGE` and each workspace IDE all refer to one approved
+set, and `scripts/ops/check-environment-image-tags.py` checks that they do.
+
+Note on the public mirror: the `noryx-ce` images published on the NoryxLab
+registry lag behind, because the product is built and shipped as Enterprise and
+nothing exercised the Community chain. Build from the tag you pinned at step 1
+rather than pulling a published Community image, and check the tag you get.
 
 Create the pull secret in both namespaces after they exist:
 
@@ -143,6 +220,29 @@ At a minimum, replace every value in this table before the first apply:
 | `noryx-backup-cronjobs.yaml` | Backup, PostgreSQL and Keycloak image placeholders |
 | `noryx-environment-rebuild.yaml` | Registry destinations for every system environment |
 | `noryx-mail-bridge.yaml` | Backend image tag; never leave it on `latest` |
+| `postgres.yaml` | Image tag only. The cluster directory is detected at start-up and must not be pinned - see below |
+
+**Why `PGDATA` is not in that table.** The container discovers where its
+cluster lives: an existing one is used wherever it already is, and only an
+empty volume gets a fresh cluster, in a `pgdata` subdirectory. Setting it
+yourself is how a database gets lost. The two production installations disagree
+on this - one has its cluster at the volume root, the other in the
+subdirectory - and a manifest pinning either value silently ran `initdb` beside
+a perfectly good database on the other. The subdirectory also happens to be
+mandatory on Longhorn, whose formatted volume root contains `lost+found`, which
+`initdb` refuses.
+
+**The mail bridge needs no secret to start.** `noryx-mail-bridge` reads
+`NORYX_MAIL_RELAY_URL` and `NORYX_MAIL_TOKEN` from an optional secret. An
+installation that sends no mail leaves it absent; the bridge starts, accepts
+SMTP and refuses to forward, so Keycloak's invitations fail where the error is
+visible instead of the pod failing to start. To enable it:
+
+```bash
+kubectl -n noryx create secret generic noryx-mail-bridge \
+  --from-literal=NORYX_MAIL_RELAY_URL='https://...' \
+  --from-literal=NORYX_MAIL_TOKEN='...'
+```
 
 Generate a different random value for every password and at least 32 random
 bytes for `NORYX_SECRETS_MASTER_KEY`. This master key decrypts project secrets:
@@ -175,7 +275,27 @@ and TLS are configured. Expose these paths through the same hostname:
 Choose one TLS owner:
 
 - **Traefik:** configure the certificate resolver used by
-  `noryx-api-ingressroute.yaml` and let Traefik terminate TLS.
+  `noryx-api-ingressroute.yaml` and let Traefik terminate TLS. The route asks
+  for a resolver named `le`, and nothing creates it. On the Traefik k3s
+  bundles, it is declared through a `HelmChartConfig` - arguments added to the
+  deployment are discarded on the next chart reconciliation:
+
+  ```bash
+  # edit the contact address first
+  kubectl apply -f deploy/k8s/infra/traefik/letsencrypt-helmchartconfig.yaml
+  kubectl -n kube-system rollout status deploy/traefik --timeout=5m
+  ```
+
+  A missing resolver is silent. Traefik answers in TLS with its own
+  self-signed certificate while ACME fails in the background, so the symptom
+  is a browser warning rather than an entry in any log.
+
+  Two things make the issuance fail in ways that look like something else.
+  **Port 80 must reach Traefik**, because the HTTP-01 challenge arrives on it -
+  behind an edge proxy, the challenge path needs an ACL on the HTTP frontend as
+  well as the HTTPS one. And **do not restart Traefik while a validation is in
+  flight**: the authority gets a 503, the attempt is spent, and Let's Encrypt
+  rate-limits the retries. Reload the IngressRoute instead.
 - **External edge:** terminate TLS at HAProxy, Nginx or another edge and pass
   HTTP to Traefik. Do not leave Traefik configured as a second, competing TLS
 endpoint.
@@ -214,15 +334,36 @@ ADMIN_PASS='<keycloak-admin-password>' \
 BOOTSTRAP_USER='<platform-admin>' \
 BOOTSTRAP_PASS='<platform-admin-password>' \
 BOOTSTRAP_EMAIL='admin@example.org' \
+PUBLIC_DOMAIN="$NORYX_DOMAIN" \
 ./scripts/keycloak/bootstrap-realm.sh
 
 NS=noryx ./scripts/keycloak/harden-realm.sh
 ```
 
+`PUBLIC_DOMAIN` is required and has no default. It builds the redirect URIs of
+the client people log in through, and a wildcard on a public client would hand
+an authorization code to any address an attacker names.
+
+The script creates **two** clients, and the distinction is worth knowing
+because getting it wrong produces two failures that look nothing alike:
+
+- `noryx-frontend` is what a person logs in through. Public, standard flow,
+  redirect URIs on your hostname. Without it, Keycloak answers
+  *"We are sorry... Client not found."* and nobody can open a session.
+- `noryx-api` exists only to be an audience. The backend checks that the token
+  it receives was issued for it. The script adds an audience mapper to
+  `noryx-frontend` for exactly this; without the mapper, the login succeeds and
+  every API call returns 401 a second later, which is far harder to read.
+
+Until 2026-12-03 the script created only `noryx-api`, so an installation built
+by following this page produced a platform nobody could log into - visible only
+at the last step, after the images, the cluster, the storage, the registry and
+the certificate.
+
 The hardening script enables brute-force protection, a password policy and
-removes the direct login flow from the API audience client. Confirm the
-frontend OIDC client has only the exact public redirect URI and web origin for
-your hostname. See [Keycloak setup](KEYCLOAK_SETUP.md) for its operational
+removes the direct login flow from the API audience client. Run it **after**
+the realm bootstrap, never before: it closes the flows the contract and seed
+scripts use. See [Keycloak setup](KEYCLOAK_SETUP.md) for its operational
 details and token test.
 
 ## 8. Run the deployment smoke test

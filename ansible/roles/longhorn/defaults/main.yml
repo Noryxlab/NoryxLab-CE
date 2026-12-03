@@ -1,0 +1,13 @@
+---
+# Longhorn supplies the ReadWriteMany volumes project and profile directories
+# need; `local-path`, which k3s installs, is ReadWriteOnce and leaves
+# workspaces pending.
+#
+# Both values match the running installations as of 2026-12-03. Neither had a
+# default, so the role failed on an undefined variable before it did anything.
+longhorn_chart_version: 1.11.1
+
+# One replica, because a single-node installation cannot place a second one:
+# Longhorn would leave every volume degraded and the condition would be read as
+# a fault rather than as arithmetic. Raise this with the node count, not before.
+longhorn_default_replica_count: 1

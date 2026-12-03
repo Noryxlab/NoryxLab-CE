@@ -1,0 +1,69 @@
+---
+# Every value an installation has to supply, in one file.
+#
+# Written on 2026-12-03, because the roles needed eleven variables and nothing
+# listed them: the operator discovered each one as a task failed on it. Copy
+# this into a private operations repository, fill it in, and pass it with
+# `-e @vars.yml`. The secrets belong in `ansible-vault`, not in a file next to
+# the inventory.
+#
+#   ansible-playbook -i inventory/hosts.ini playbooks/bootstrap-demo.yml \
+#     -e @/path/to/private/vars.yml --ask-vault-pass
+
+# --- The site ---------------------------------------------------------------
+
+# The platform's public hostname. It must already resolve to this host's public
+# address before the playbook runs: the certificate is issued over HTTP-01, and
+# the OIDC redirect URIs are built from this name.
+public_domain: datalab.example.org
+
+# The registry every platform and workload image is pulled from. Harbor stays
+# external to the cluster; see docs/INFRA_PREREQUISITES.md.
+harbor_registry_host: harbor.example.org
+
+# Only if the registry's name is not in public DNS: the role then writes it
+# into the host's /etc/hosts. Leave it out when DNS resolves.
+# harbor_registry_ip: 10.0.0.12
+
+# Control-plane namespace. `noryx` is what both production installations use
+# and what the base manifests carry; the role rewrites them if this differs.
+noryx_namespace: noryx
+
+# --- Secrets ----------------------------------------------------------------
+#
+# Generate a different random value for each. The role refuses to start if any
+# of them is still a placeholder, which is deliberate: a platform installed
+# with `change-me` is reachable by whoever read this file.
+#
+#   openssl rand -base64 24          # passwords
+#   openssl rand -hex 32             # NORYX_SECRETS_MASTER_KEY
+#
+# NORYX_SECRETS_MASTER_KEY decrypts every project secret users will create.
+# Put it in a vault with controlled access before the platform has users; it
+# cannot be recovered and nothing works without it.
+
+postgres_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+keycloak_admin_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+minio_root_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+noryx_secrets_master_key: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+
+# The Harbor robot account the cluster pulls with, and that the backend uses to
+# read the registry API.
+harbor_robot_username: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+harbor_robot_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+
+# --- The first administrator -------------------------------------------------
+
+noryx_bootstrap_user: admin
+noryx_bootstrap_email: admin@example.org
+noryx_bootstrap_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+
+# --- Pinned versions ---------------------------------------------------------
+#
+# Defaults match the two running installations. Override only with a test
+# behind the change; the Kubernetes version in particular fixes which Traefik
+# serves the platform's routes.
+#
+# k3s_version: v1.30.2+k3s2
+# longhorn_chart_version: 1.11.1
+# longhorn_default_replica_count: 1

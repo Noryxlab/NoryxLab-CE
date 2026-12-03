@@ -8,3 +8,20 @@ noryx_namespace: noryx-ce
 # Workload namespace, deliberately separate from the control plane and not
 # currently parameterised.
 noryx_loads_namespace: noryx-loads
+
+# Where the patched copy of the manifests lands on the target host. Had no
+# default until 2026-12-03, so the role failed on its very first task unless
+# the caller happened to know the name.
+noryx_deploy_path: /opt/noryx
+
+# Identity bootstrap. The realm, its two clients and the first administrator
+# are created by this role, because an installation that cannot be logged into
+# is not an installation - and the step was missing: the role stopped at
+# "MinIO is up" and left Keycloak with no realm at all.
+noryx_bootstrap_realm: true
+noryx_realm: noryx
+noryx_admin_username: admin
+# The first platform administrator. Supply the password through Vault or extra
+# vars, exactly like the others.
+noryx_bootstrap_user: admin
+noryx_bootstrap_email: admin@example.org

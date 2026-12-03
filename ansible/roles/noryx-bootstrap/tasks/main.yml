@@ -15,6 +15,20 @@
     group: "{{ ansible_user }}"
     mode: "0644"
 
+# Stated before anything is written. These two have no default and cannot have
+# one: a domain and a registry are properties of the site. Without this check
+# the role failed later with an undefined-variable traceback from inside a
+# `sed` command line, which says nothing about what the operator forgot.
+- name: Require the installation's domain and registry
+  ansible.builtin.fail:
+    msg: >-
+      Set public_domain and harbor_registry_host. These name the platform's
+      public hostname and the registry its images are pulled from; see
+      ansible/inventory/example-vars.yml.
+  when: >
+    (public_domain | default('')) in ['', 'datalab.example.local', 'CHANGE_ME'] or
+    (harbor_registry_host | default('')) in ['', 'harbor.example.local', 'CHANGE_ME']
+
 - name: Require explicit platform secrets
   ansible.builtin.fail:
     msg: "Set platform and Harbor credentials with Ansible Vault or extra vars before bootstrap."
@@ -24,7 +38,9 @@
     (minio_root_password | default('')) in ['', 'change-me-minio', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
     (noryx_secrets_master_key | default('')) in ['', 'change-me-noryx-master-key', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
     (harbor_robot_username | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
-    (harbor_robot_password | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS']
+    (harbor_robot_password | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
+    ((noryx_bootstrap_realm | bool) and
+     (noryx_bootstrap_password | default('')) in ['', 'change-me', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'])
 
 - name: Patch deployment domain, registry and namespace placeholders
   ansible.builtin.shell: |
@@ -117,3 +133,68 @@
   ansible.builtin.command: kubectl -n {{ noryx_namespace }} rollout status deploy/minio --timeout=240s
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+# Identity, last, because it needs a Keycloak that answers. Until 2026-12-03
+# the role ended above and left the realm uncreated: an operator who had just
+# watched six roles report success opened the console and got Keycloak's
+# "Client not found" page, with nothing in the output pointing at the cause.
+#
+# The scripts are copied rather than run from the control machine because they
+# talk to the cluster through kubectl, which lives here.
+- name: Copy identity bootstrap scripts
+  ansible.builtin.copy:
+    src: "{{ noryx_repo_root }}/scripts/keycloak/"
+    dest: "{{ noryx_deploy_path }}/scripts/keycloak/"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+  when: noryx_bootstrap_realm | bool
+
+- name: Wait for Keycloak to answer
+  ansible.builtin.shell: |
+    set -euo pipefail
+    pod="$(kubectl -n {{ noryx_namespace }} get pod -l app=keycloak -o jsonpath='{.items[0].metadata.name}')"
+    kubectl -n {{ noryx_namespace }} exec "$pod" -- \
+      curl -sf -o /dev/null http://127.0.0.1:8080/auth/realms/master
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: keycloak_ready
+  retries: 30
+  delay: 10
+  until: keycloak_ready is succeeded
+  changed_when: false
+  when: noryx_bootstrap_realm | bool
+
+- name: Create the realm, both clients and the first administrator
+  ansible.builtin.command: "{{ noryx_deploy_path }}/scripts/keycloak/bootstrap-realm.sh"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+    NS: "{{ noryx_namespace }}"
+    REALM: "{{ noryx_realm }}"
+    ADMIN_USER: "{{ noryx_admin_username }}"
+    ADMIN_PASS: "{{ keycloak_admin_password }}"
+    BOOTSTRAP_USER: "{{ noryx_bootstrap_user }}"
+    BOOTSTRAP_PASS: "{{ noryx_bootstrap_password }}"
+    BOOTSTRAP_EMAIL: "{{ noryx_bootstrap_email }}"
+    PUBLIC_DOMAIN: "{{ public_domain }}"
+  no_log: true
+  when: noryx_bootstrap_realm | bool
+
+- name: Apply the realm's production settings
+  ansible.builtin.command: "{{ noryx_deploy_path }}/scripts/keycloak/harden-realm.sh"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+    NS: "{{ noryx_namespace }}"
+    REALM: "{{ noryx_realm }}"
+  when: noryx_bootstrap_realm | bool
+
+- name: Wait for the backend and the console
+  ansible.builtin.command: >-
+    kubectl -n {{ noryx_namespace }} rollout status deploy/{{ item }} --timeout=300s
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  loop:
+    - noryx-backend
+    - noryx-frontend
