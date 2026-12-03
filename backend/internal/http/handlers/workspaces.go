@@ -1614,22 +1614,45 @@ func workspaceBootstrapScript(
 		// fill an empty directory, otherwise leave it alone.
 		extensionsDir := profileMountPath + "/vscode/extensions"
 		machineSettings := profileMountPath + "/vscode/data/Machine/settings.json"
+
+		// The image's extensions are no longer copied here, and this block is
+		// what undoes the copies already made.
+		//
+		// They now live in the editor's own extensions directory, loaded as
+		// system extensions like the language support that makes it an editor.
+		// A profile that was seeded before that change holds its own copy of
+		// each of them, so the same extension would be present twice - once
+		// from the image, once from the profile - and the profile's copy, being
+		// a user extension, wins. That is the stale version of an extension
+		// nobody can see is stale.
+		//
+		// So: any directory in the profile whose name also exists in the
+		// image's extensions directory is the image's, and is removed. The
+		// generic built-ins were never copied into a profile, so matching by
+		// name cannot take anything a person installed themselves. Whatever
+		// else is in there is theirs, and is left exactly as it is.
 		lines = append(lines,
-			"if [ -d /opt/noryx-vscode/extensions ]; then",
-			"  noryx_baked=",
-			"  [ -f /opt/noryx-vscode/IMAGE_BUILD ] && noryx_baked=$(cat /opt/noryx-vscode/IMAGE_BUILD 2>/dev/null || true)",
-			"  noryx_seen=",
-			fmt.Sprintf("  [ -f %s/.noryx-image ] && noryx_seen=$(cat %s/.noryx-image 2>/dev/null || true)", shellQuote(extensionsDir), shellQuote(extensionsDir)),
-			"  noryx_empty=1",
-			fmt.Sprintf("  find %s -mindepth 1 -maxdepth 1 -type d 2>/dev/null | grep -q . && noryx_empty=0", shellQuote(extensionsDir)),
-			`  if [ "$noryx_empty" = "1" ] || { [ -n "$noryx_baked" ] && [ "$noryx_baked" != "$noryx_seen" ]; }; then`,
-			fmt.Sprintf("    cp -a /opt/noryx-vscode/extensions/. %s/ || true", shellQuote(extensionsDir)),
-			fmt.Sprintf("    rm -f %s/extensions.json || true", shellQuote(extensionsDir)),
-			fmt.Sprintf("    [ -f /opt/noryx-vscode/data/Machine/settings.json ] && cp /opt/noryx-vscode/data/Machine/settings.json %s || true", shellQuote(machineSettings)),
-			fmt.Sprintf(`    [ -n "$noryx_baked" ] && printf '%%s\n' "$noryx_baked" > %s/.noryx-image || true`, shellQuote(extensionsDir)),
-			"  fi",
+			"if [ -d /opt/openvscode-server/extensions ]; then",
+			fmt.Sprintf("  for noryx_ext in %s/*; do", shellQuote(extensionsDir)),
+			"    [ -d \"$noryx_ext\" ] || continue",
+			"    if [ -d \"/opt/openvscode-server/extensions/$(basename \"$noryx_ext\")\" ]; then",
+			"      rm -rf \"$noryx_ext\" || true",
+			"    fi",
+			"  done",
+			// VS Code's manifest of the directory, rebuilt from what is on
+			// disk when it is absent. Removing it is how the entries for the
+			// directories just deleted disappear; keeping it would leave the
+			// editor looking for extensions that are no longer there.
+			fmt.Sprintf("  rm -f %s/extensions.json || true", shellQuote(extensionsDir)),
+			// The marker the copy used to leave, so an older image's bootstrap
+			// does not decide to copy everything back in.
+			fmt.Sprintf("  rm -f %s/.noryx-image || true", shellQuote(extensionsDir)),
 			"fi",
-			fmt.Sprintf("if [ -f /opt/noryx-vscode/data/Machine/settings.json ] && [ ! -f %s ]; then", shellQuote(machineSettings)),
+			// Machine settings are the platform's layer and still come from
+			// the image. One small file, written every start so a changed
+			// default actually reaches people, where user settings live
+			// elsewhere and are never touched.
+			"if [ -f /opt/noryx-vscode/data/Machine/settings.json ]; then",
 			fmt.Sprintf("  cp /opt/noryx-vscode/data/Machine/settings.json %s || true", shellQuote(machineSettings)),
 			"fi",
 		)

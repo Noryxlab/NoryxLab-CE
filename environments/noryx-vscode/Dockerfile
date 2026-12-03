@@ -136,6 +136,7 @@ COPY environments/noryx-vscode/noryx-withdraw-file-transfer /tmp/noryx-withdraw-
 RUN python3 /tmp/noryx-withdraw-file-transfer && rm -f /tmp/noryx-withdraw-file-transfer
 
 RUN useradd -m -s /bin/bash noryx \
+ && chown -R noryx:noryx /opt/openvscode-server/extensions \
  && usermod -aG sudo noryx \
  && echo 'noryx ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-noryx \
  && chmod 0440 /etc/sudoers.d/90-noryx \
@@ -201,6 +202,28 @@ USER noryx
 # is visible here. Pylance is excluded from that check: it is proprietary and
 # resolves to a different directory name depending on what the registry
 # serves, so asserting its path would fail for a reason that is not a fault.
+#
+# They are installed into the server's own extensions directory, beside the
+# ninety-five VS Code ships, and not into a directory of ours for the
+# workspace to copy out of.
+#
+# The copy was the single most expensive thing in opening a workspace. 562 MB
+# in 11 440 files, written to a ReadWriteMany volume at about 2.2 ms per file:
+# 27 of the 72 seconds a first launch took, measured on 2026-12-03. It was not
+# bandwidth - that volume writes at 165 MB/s, so the same bytes in one file
+# take three seconds - it was the file count, and no amount of tuning the copy
+# changes that. tar instead of cp saved two seconds.
+#
+# Extensions in this directory are loaded as system extensions, exactly like
+# the language support that makes the editor an editor. Nothing is copied,
+# nothing crosses a network filesystem, and a rebuilt image reaches everybody
+# at once - which the copy only managed through a marker file and a
+# redelivery rule that existed solely because of it.
+#
+# The cost is that a system extension cannot be uninstalled or updated from
+# the interface. For a curated set behind an autoUpdate setting of false, that
+# is the posture already chosen; a person's own extensions still install into
+# their profile and still persist.
 RUN mkdir -p "/opt/noryx-vscode/data/Machine" \
  && printf '%s\n' \
     '{' \
@@ -214,15 +237,21 @@ RUN mkdir -p "/opt/noryx-vscode/data/Machine" \
     for ext in ms-python.python ms-python.vscode-pylance ms-python.debugpy ms-toolsai.jupyter charliermarsh.ruff Continue.continue; do \
       installe=0; \
       for essai in 1 2 3; do \
-        if openvscode-server --user-data-dir /opt/noryx-vscode/data --extensions-dir /opt/noryx-vscode/extensions --install-extension "$ext"; then installe=1; break; fi; \
+        if openvscode-server --user-data-dir /opt/noryx-vscode/data --extensions-dir /opt/openvscode-server/extensions --install-extension "$ext"; then installe=1; break; fi; \
         echo "extension $ext: tentative $essai echouee, nouvelle tentative dans 5s" >&2; \
         sleep 5; \
       done; \
       if [ "$installe" = 0 ]; then echo "extension $ext: abandon apres 3 tentatives" >&2; exit 1; fi; \
     done; \
     for ext in ms-python.python ms-python.debugpy ms-toolsai.jupyter charliermarsh.ruff Continue.continue; do \
-      ls -d "/opt/noryx-vscode/extensions/$(echo "$ext" | tr "[:upper:]" "[:lower:]")"-* >/dev/null; \
+      ls -d "/opt/openvscode-server/extensions/$(echo "$ext" | tr "[:upper:]" "[:lower:]")"-* >/dev/null; \
     done; \
+    # VS Code's manifest of *user* extensions, which the install command
+    # writes wherever it installed. In the system directory it describes
+    # extensions the user did not install, and the user's own directory has a
+    # manifest of its own; leaving two is how a profile ends up being told it
+    # owns the image's extensions.
+    rm -f /opt/openvscode-server/extensions/extensions.json; \
     /opt/openvscode-server/node --version > /opt/noryx-vscode/NODE_VERSION; \
     python3 /usr/local/bin/noryx-check-extension-runtimes
 

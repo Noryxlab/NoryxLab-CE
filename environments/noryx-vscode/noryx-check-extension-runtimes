@@ -3,7 +3,7 @@ import glob, json, re, sys
 node = open("/opt/noryx-vscode/NODE_VERSION").read().strip().lstrip("v")
 have = [int(p) for p in node.split(".")[:3]]
 problems = []
-for manifest in glob.glob("/opt/noryx-vscode/extensions/*/package.json"):
+for manifest in glob.glob("/opt/openvscode-server/extensions/*/package.json"):
     try:
         engines = json.load(open(manifest)).get("engines", {})
     except (OSError, ValueError):
