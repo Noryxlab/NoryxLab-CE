@@ -192,9 +192,14 @@ depends on it:
 kubectl create namespace noryx --dry-run=client -o yaml | kubectl apply -f -
 kubectl create namespace noryx-loads --dry-run=client -o yaml | kubectl apply -f -
 
-REGISTRY="$HARBOR_HOST" ROBOT='robot$noryx' \
-  ./scripts/ops/set-registry-credentials.sh
+# Creates the robot and installs its credentials in one go. Asks for a registry
+# administrator's password; the robot's own secret is never displayed.
+REGISTRY="$HARBOR_HOST" ROBOT_NAME=noryx \
+  ./scripts/ops/provision-registry-robot.sh
 ```
+
+Where the robot already exists, `./scripts/ops/set-registry-credentials.sh`
+installs its credentials without creating anything.
 
 Two secrets, with different jobs. `harbor-regcred` is what the kubelet pulls
 with and what the in-cluster image builds push with, so it is needed in both
