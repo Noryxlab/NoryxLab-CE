@@ -49,8 +49,9 @@
     find {{ noryx_deploy_path }}/deploy/k8s/base -type f -name '*.yaml' -print0 | xargs -0 sed -i \
       -e 's#datalab.example.local#{{ public_domain }}#g' \
       -e 's#harbor.example.local#{{ harbor_registry_host }}#g' \
-      -e 's#^\( *\)namespace: noryx-ce$#\1namespace: {{ noryx_namespace }}#' \
-      -e 's#^\( *\)name: noryx-ce$#\1name: {{ noryx_namespace }}#'
+      -e 's#^\( *\)namespace: noryx$#\1namespace: {{ noryx_namespace }}#' \
+      -e 's#^\( *\)name: noryx$#\1name: {{ noryx_namespace }}#' \
+      -e 's#\([a-z-]*\)\.noryx\.svc\.cluster\.local#\1.{{ noryx_namespace }}.svc.cluster.local#g'
   args:
     executable: /bin/bash
 
@@ -126,14 +127,29 @@
       Set noryx_keycloak_image, noryx_postgres_image and noryx_backup_image.
   when: leftover_placeholders.stdout | length > 0
 
+# Greps for the namespace the manifests ship with, which is the only string
+# whose presence proves the substitution did not happen. The previous version
+# looked for `noryx-ce`, absent from the tree since the 2026-09-05 migration,
+# and therefore passed whatever the substitution had or had not done.
+#
+# The `noryx-loads` lines are untouched by design: the `$` anchor stops `noryx`
+# from matching them, and the workload namespace is not parameterised.
+# A service address carries the namespace, and one of them is written out in
+# full: the S3 endpoint the backend hands to every dataset mount. Renaming the
+# namespace without it leaves the platform pointing at a service that does not
+# exist, and the symptom appears when somebody opens a dataset rather than when
+# the installation runs - the pods are all healthy.
+#
+# That value is also frozen into the dataset volumes themselves once they are
+# created, so it must be right on the first apply and not corrected later.
 - name: Verify no manifest still targets the default namespace
   ansible.builtin.shell: |
     set -euo pipefail
-    ! grep -rn '^ *namespace: noryx-ce$' {{ noryx_deploy_path }}/deploy/k8s/base
+    ! grep -rn '^ *namespace: noryx$' {{ noryx_deploy_path }}/deploy/k8s/base
   args:
     executable: /bin/bash
   changed_when: false
-  when: noryx_namespace != 'noryx-ce'
+  when: noryx_namespace != 'noryx'
 
 - name: Patch secret values
   ansible.builtin.lineinfile:
