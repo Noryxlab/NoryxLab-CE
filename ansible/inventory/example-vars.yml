@@ -52,6 +52,18 @@ noryx_secrets_master_key: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
 harbor_robot_username: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
 harbor_robot_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
 
+# --- Observability -----------------------------------------------------------
+#
+# Prometheus, Loki, Promtail and Grafana, installed by default. The role
+# refuses to run without a Grafana password, which is right and was the
+# fifteenth thing an operator discovered by having a task fail on it.
+#
+# Set observability_enabled: false to skip the whole stack - a cluster that
+# already has its own monitoring does not want a second one.
+
+observability_grafana_admin_password: CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS
+# observability_enabled: false
+
 # --- The first administrator -------------------------------------------------
 
 noryx_bootstrap_user: admin

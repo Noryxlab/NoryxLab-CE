@@ -25,3 +25,15 @@ noryx_admin_username: admin
 # vars, exactly like the others.
 noryx_bootstrap_user: admin
 noryx_bootstrap_email: admin@example.org
+
+# Registry credentials created outside this role.
+#
+# Set true when `harbor-regcred` and `harbor-api-credentials` are placed in the
+# namespaces by something else: an external secret manager, a platform team
+# that owns the registry, or a replication from another installation. The role
+# then checks they are there and refuses to apply the manifests if they are
+# not, rather than creating them from variables it does not have.
+#
+# The default stays false, because supplying the robot account is the normal
+# case and a silent skip would produce pods stuck on ImagePullBackOff.
+harbor_credentials_managed_externally: false

@@ -37,8 +37,9 @@
     (keycloak_admin_password | default('')) in ['', 'change-me', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
     (minio_root_password | default('')) in ['', 'change-me-minio', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
     (noryx_secrets_master_key | default('')) in ['', 'change-me-noryx-master-key', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
-    (harbor_robot_username | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
-    (harbor_robot_password | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
+    ((not (harbor_credentials_managed_externally | bool)) and
+     ((harbor_robot_username | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'] or
+      (harbor_robot_password | default('')) in ['', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'])) or
     ((noryx_bootstrap_realm | bool) and
      (noryx_bootstrap_password | default('')) in ['', 'change-me', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'])
 
@@ -100,6 +101,7 @@
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   no_log: true
+  when: not (harbor_credentials_managed_externally | bool)
 
 - name: Create Harbor API credentials for backend
   ansible.builtin.shell: |
@@ -113,6 +115,22 @@
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   no_log: true
+  when: not (harbor_credentials_managed_externally | bool)
+
+# Checked, not assumed. A missing pull secret does not fail an apply: every
+# pod comes up and sits in ImagePullBackOff, which reads as a registry or
+# network fault rather than as a secret nobody created.
+- name: Verify externally managed registry credentials are present
+  ansible.builtin.command: >-
+    kubectl -n {{ item.ns }} get secret {{ item.name }}
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  loop:
+    - { ns: "{{ noryx_namespace }}", name: harbor-regcred }
+    - { ns: noryx-loads, name: harbor-regcred }
+    - { ns: "{{ noryx_namespace }}", name: harbor-api-credentials }
+  changed_when: false
+  when: harbor_credentials_managed_externally | bool
 
 - name: Apply baseline manifests
   ansible.builtin.command: kubectl apply --server-side --force-conflicts -k {{ noryx_deploy_path }}/deploy/k8s/base

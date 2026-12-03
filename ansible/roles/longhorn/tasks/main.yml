@@ -74,3 +74,31 @@
     executable: /bin/bash
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+# Exactly one default storage class.
+#
+# Longhorn's chart marks its own class default and does not unmark the one k3s
+# already installed, so after this role a cluster has two and which one a PVC
+# without an explicit class gets is nobody's decision. Measured on the sandbox
+# on 2026-12-03: `local-path (default)` and `longhorn (default)`, side by side,
+# and the DC has carried the same ambiguity for twenty days.
+#
+# It matters because the two are not interchangeable. `local-path` is
+# ReadWriteOnce; project and profile volumes are ReadWriteMany and sit pending
+# on it forever, which reads as a scheduling problem rather than as a class
+# chosen by coin flip.
+- name: Make Longhorn the only default storage class
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kubectl get storageclass local-path >/dev/null 2>&1 || exit 0
+    current="$(kubectl get storageclass local-path \
+      -o jsonpath='{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}')"
+    [ "${current}" = "true" ] || exit 0
+    kubectl patch storageclass local-path -p \
+      '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: default_class
+  changed_when: "'patched' in (default_class.stdout | default(''))"
