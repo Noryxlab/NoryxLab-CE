@@ -20,6 +20,26 @@ spec:
       - "--certificatesresolvers.le.acme.httpchallenge=true"
       - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
 
+    # Fixed node ports, because random ones make the edge fragile in a way
+    # that is invisible until it bites. Kubernetes assigns a NodePort from a
+    # range unless told otherwise, and an edge proxy in front of the cluster is
+    # configured with those numbers. Reinstall the cluster - or recreate the
+    # service - and the numbers change while every configuration file that
+    # names them stays as it was. Nothing errors: the proxy keeps forwarding to
+    # a port nobody is listening on, so the platform is simply unreachable from
+    # outside while being perfectly healthy inside.
+    #
+    # Measured on 2026-12-03: a reinstall moved 31179 and 32545 to 31594 and
+    # 31927, and the only symptom was a connection that never completed.
+    #
+    # Changing these on a running installation moves the edge ports, so the
+    # proxy in front of it has to be updated in the same change.
+    ports:
+      web:
+        nodePort: 30080
+      websecure:
+        nodePort: 30443
+
     persistence:
       enabled: true
       name: data

@@ -57,6 +57,28 @@ exec_kc() {
   ${KUBECTL} -n "$NS" exec "$pod" -- /opt/keycloak/bin/kcadm.sh "$@"
 }
 
+# Why this is not `exec_kc get ... | grep -q`.
+#
+# `grep -q` exits as soon as it matches, which closes the pipe while kubectl is
+# still writing. kubectl dies of SIGPIPE and returns 141, and under
+# `set -o pipefail` that becomes the status of the whole pipeline - so a
+# successful search reports failure. The condition then reads "this object does
+# not exist" for an object that plainly does, and the script tries to create it
+# again.
+#
+# It is worse than a plain bug because it depends on timing: the first run, on
+# an empty realm, matches nothing, so grep reads to the end and exits 1
+# honestly. Only the second run breaks, with "Client noryx-api already exists".
+# Found on 2026-12-03 re-running the installer on a realm it had just built.
+exists() {
+  local output
+  output="$(exec_kc get "$1" 2>/dev/null || true)"
+  case "$output" in
+    *'"'"$2"'"'*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 exec_kc config credentials --server http://127.0.0.1:8080/auth --realm master --user "$ADMIN_USER" --password "$ADMIN_PASS" >/dev/null
 
 if ! exec_kc get "realms/$REALM" >/dev/null 2>&1; then
@@ -70,7 +92,7 @@ fi
 # The audience client. `harden-realm.sh` closes its flows afterwards; it is
 # created with them open so the contract and seed scripts, which use the direct
 # access grant, can run against a realm that has not been hardened yet.
-if ! exec_kc get "realms/$REALM/clients?clientId=$API_CLIENT_ID" | grep -q '"clientId"'; then
+if ! exists "realms/$REALM/clients?clientId=$API_CLIENT_ID" clientId; then
   exec_kc create "realms/$REALM/clients" \
     -s clientId="$API_CLIENT_ID" \
     -s publicClient=true \
@@ -84,7 +106,7 @@ fi
 # installation reached over plain HTTP before its certificate is issued still
 # has to be able to log in - which is the state every new installation is in
 # for its first few minutes.
-if ! exec_kc get "realms/$REALM/clients?clientId=$FRONTEND_CLIENT_ID" | grep -q '"clientId"'; then
+if ! exists "realms/$REALM/clients?clientId=$FRONTEND_CLIENT_ID" clientId; then
   exec_kc create "realms/$REALM/clients" \
     -s clientId="$FRONTEND_CLIENT_ID" \
     -s publicClient=true \
@@ -111,13 +133,7 @@ if [[ -z "$frontend_uuid" ]]; then
   exit 1
 fi
 
-# `|| true`: the lookup ends in a grep, which exits non-zero when the client
-# has no mapper yet - the normal case on a first run.
-has_mapper="$(
-  { exec_kc get "realms/$REALM/clients/$frontend_uuid/protocol-mappers/models" --fields name |
-      grep -c "\"${API_CLIENT_ID}-audience\"" ; } || true
-)"
-if [[ "${has_mapper:-0}" == "0" ]]; then
+if ! exists "realms/$REALM/clients/$frontend_uuid/protocol-mappers/models" "${API_CLIENT_ID}-audience"; then
   exec_kc create "realms/$REALM/clients/$frontend_uuid/protocol-mappers/models" \
     -s "name=${API_CLIENT_ID}-audience" \
     -s protocol=openid-connect \
@@ -126,15 +142,21 @@ if [[ "${has_mapper:-0}" == "0" ]]; then
   printf 'Token audience %s added to client %s.\n' "$API_CLIENT_ID" "$FRONTEND_CLIENT_ID"
 fi
 
-if ! exec_kc get "realms/$REALM/users?username=$BOOTSTRAP_USER" | grep -q '"username"'; then
+if exists "realms/$REALM/users?username=$BOOTSTRAP_USER" username; then
+  printf 'User %s already exists; its password is left as it is.\n' "$BOOTSTRAP_USER"
+else
   exec_kc create "realms/$REALM/users" \
     -s username="$BOOTSTRAP_USER" \
     -s enabled=true \
     -s email="$BOOTSTRAP_EMAIL" \
     -s emailVerified=true >/dev/null
+  # Set only on creation. Re-running the installer must not reset a password an
+  # administrator has since changed - and once `harden-realm.sh` has applied
+  # `passwordHistory(3)`, setting the same one again is refused outright.
+  exec_kc set-password -r "$REALM" --username "$BOOTSTRAP_USER" \
+    --new-password "$BOOTSTRAP_PASS" --temporary=false >/dev/null
 fi
 
-exec_kc set-password -r "$REALM" --username "$BOOTSTRAP_USER" --new-password "$BOOTSTRAP_PASS" --temporary=false >/dev/null
 exec_kc add-roles -r "$REALM" --uusername "$BOOTSTRAP_USER" --rolename noryx-admin >/dev/null
 
 echo "Realm $REALM ready: clients $FRONTEND_CLIENT_ID (login) and $API_CLIENT_ID (audience)."

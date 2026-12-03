@@ -43,6 +43,47 @@
     - harbor_registry_host is defined
     - harbor_registry_ip is defined
 
+# The node's /etc/hosts above is not enough, and the difference is invisible
+# until a build runs.
+#
+# A pod resolves names through CoreDNS, which never reads the node's hosts
+# file. So images pull - containerd on the node resolves the registry fine -
+# while anything running *inside* the cluster that talks to the registry by
+# name cannot find it. That is every in-cluster image build: Kaniko pulls its
+# base layers and then fails at the push, at the end of a long build, with a
+# DNS error that reads as a network fault.
+#
+# NodeHosts is not the place for it: k3s regenerates that key from the node
+# list and would drop the entry. A server block in the `coredns-custom`
+# configmap is the supported extension point, and CoreDNS already mounts it.
+- name: Make the registry hostname resolvable inside the cluster
+  ansible.builtin.shell: |
+    set -euo pipefail
+    cat <<'MANIFEST' | kubectl apply -f -
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: coredns-custom
+      namespace: kube-system
+    data:
+      registry.server: |
+        {{ harbor_registry_host }}:53 {
+          hosts {
+            {{ harbor_registry_ip }} {{ harbor_registry_host }}
+            fallthrough
+          }
+        }
+    MANIFEST
+    kubectl -n kube-system rollout restart deploy/coredns
+    kubectl -n kube-system rollout status deploy/coredns --timeout=180s
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  when:
+    - harbor_registry_host is defined
+    - harbor_registry_ip is defined
+
 - name: Configure k3s containerd registry settings
   ansible.builtin.copy:
     dest: /etc/rancher/k3s/registries.yaml

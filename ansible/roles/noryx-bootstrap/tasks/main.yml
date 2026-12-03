@@ -65,6 +65,15 @@
     - file: noryx-api.yaml
       regexp: '^(\s*image: ).*noryx-backend:.*$'
       image: "{{ noryx_backend_image }}"
+    # The project-files pod *is* the backend started with another command, so
+    # it tracks the backend image. It is a string in an environment variable
+    # rather than a container image, which is exactly why it gets left behind:
+    # 0.5.188-dev served files on two production platforms for months because
+    # deployment scripts updated the image and never this value. The smoke test
+    # caught it again here, on a cluster that was otherwise entirely healthy.
+    - file: noryx-api.yaml
+      regexp: '^(\s*value: )"[^"]*noryx-backend:[^"]*"$'
+      image: '"{{ noryx_backend_image }}"'
     - file: noryx-frontend.yaml
       regexp: '^(\s*image: ).*noryx-frontend:.*$'
       image: "{{ noryx_frontend_image }}"
@@ -235,6 +244,10 @@
   changed_when: false
   when: noryx_bootstrap_realm | bool
 
+# `no_log` here hides the passwords in the environment, and it also hides the
+# reason when the task fails - which is how a broken run reported nothing but
+# "the output has been hidden". So the failure is caught and the script's own
+# error is printed on its own, without the environment around it.
 - name: Create the realm, both clients and the first administrator
   ansible.builtin.command: "{{ noryx_deploy_path }}/scripts/keycloak/bootstrap-realm.sh"
   environment:
@@ -248,7 +261,18 @@
     BOOTSTRAP_EMAIL: "{{ noryx_bootstrap_email }}"
     PUBLIC_DOMAIN: "{{ public_domain }}"
   no_log: true
+  register: realm_bootstrap
+  failed_when: false
   when: noryx_bootstrap_realm | bool
+
+- name: Report what the realm bootstrap said
+  ansible.builtin.fail:
+    msg: >-
+      bootstrap-realm.sh failed: {{ (realm_bootstrap.stderr_lines | default([]))
+      + (realm_bootstrap.stdout_lines | default([])) | join(' | ') }}
+  when:
+    - noryx_bootstrap_realm | bool
+    - realm_bootstrap.rc | default(0) != 0
 
 - name: Apply the realm's production settings
   ansible.builtin.command: "{{ noryx_deploy_path }}/scripts/keycloak/harden-realm.sh"
