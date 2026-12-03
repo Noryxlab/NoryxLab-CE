@@ -234,7 +234,7 @@ At a minimum, replace every value in this table before the first apply:
 | --- | --- |
 | `secrets.yaml` | PostgreSQL, Keycloak and MinIO passwords; `NORYX_SECRETS_MASTER_KEY` |
 | `noryx-api.yaml` | Registry hostname and image tags, OIDC issuer, bootstrap admin, workspace and project-files images, registry TLS mode |
-| `noryx-frontend.yaml` | OIDC URL, frontend client ID, documentation and status links, frontend image tag |
+| `noryx-frontend.yaml` | OIDC URL, frontend client ID, documentation and status links, frontend image tag, the config checksum annotation |
 | `keycloak.yaml` | Keycloak hostname and image tag |
 | `noryx-api-ingressroute.yaml` | Public hostname and the TLS strategy |
 | `noryx-backup-cronjobs.yaml` | Backup, PostgreSQL and Keycloak image placeholders |
@@ -251,6 +251,24 @@ subdirectory - and a manifest pinning either value silently ran `initdb` beside
 a perfectly good database on the other. The subdirectory also happens to be
 mandatory on Longhorn, whose formatted volume root contains `lost+found`, which
 `initdb` refuses.
+
+**Changing `config.js` does not restart the console.** nginx serves it from
+disk and the ConfigMap is mounted with `subPath`, which never receives updates
+in Kubernetes. The pod template carries a
+`noryx.io/config-checksum` annotation for exactly this: give it any value that
+changes when the configuration does, and the apply rolls the pods. Leave it
+alone and the console keeps serving the previous configuration until something
+unrelated restarts it - the apply still reports the ConfigMap as configured,
+and every health check still passes. If you have changed the configuration
+without changing the annotation:
+
+```bash
+kubectl -n noryx rollout restart deployment/noryx-frontend
+```
+
+Also note that `oidc.url` and the backend's `NORYX_OIDC_ISSUER_URL` must name
+the same issuer, because the backend accepts exactly one. Both are written as
+the platform domain so a single substitution covers them.
 
 **The mail bridge needs no secret to start.** `noryx-mail-bridge` reads
 `NORYX_MAIL_RELAY_URL` and `NORYX_MAIL_TOKEN` from an optional secret. An

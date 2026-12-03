@@ -192,6 +192,72 @@
   changed_when: false
   when: harbor_credentials_managed_externally | bool
 
+# The same refusal the manual path has, which the automated one did not.
+#
+# `validate-installation-manifest.sh` rejects a rendered manifest that still
+# carries repository defaults, and step 4 of the installation guide makes an
+# operator run it. Nothing ran it here, so the role could apply a manifest with
+# a placeholder in it and report success - which is how a console was deployed
+# pointing at `auth.example.local` for its identity provider. Everything came
+# up, the smoke test passed every check, and signing in went nowhere, because
+# nothing in a healthy installation ever reads that value except a browser.
+# The manifest already carries the hook for this and nothing filled it in.
+#
+# nginx serves config.js from disk, and the ConfigMap is mounted with
+# `subPath` - which never receives updates, by design in Kubernetes. So a
+# changed configuration reaches the ConfigMap, the apply reports
+# "configmap/noryx-frontend-config configured", and the console keeps serving
+# the old one until something unrelated happens to restart the pod. The pod
+# template has an annotation whose value is the literal string
+# "replace-on-config-change", which says what to do and leaves it to nobody.
+#
+# Measured on 2026-12-03: the identity URL was corrected, applied, and the
+# console went on serving the image's built-in default for another twenty
+# minutes while every check reported healthy.
+- name: Stamp the runtime configuration checksum so a change rolls the pods
+  ansible.builtin.shell: |
+    set -euo pipefail
+    manifest="{{ noryx_deploy_path }}/deploy/k8s/base/noryx-frontend.yaml"
+    checksum="$(sed -n '/^  config.js: |/,/^---$/p' "${manifest}" | sha256sum | cut -c1-16)"
+    sed -i "s|noryx.io/config-checksum: \".*\"|noryx.io/config-checksum: \"${checksum}\"|" "${manifest}"
+    grep -c "noryx.io/config-checksum: \"${checksum}\"" "${manifest}"
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Render the manifests that are about to be applied
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kubectl kustomize {{ noryx_deploy_path }}/deploy/k8s/base \
+      > {{ noryx_deploy_path }}/rendered-noryx.yaml
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Ensure the scripts directory exists
+  ansible.builtin.file:
+    path: "{{ noryx_deploy_path }}/scripts/ops"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Copy the manifest validator
+  ansible.builtin.copy:
+    src: "{{ noryx_repo_root }}/scripts/ops/validate-installation-manifest.sh"
+    dest: "{{ noryx_deploy_path }}/scripts/ops/validate-installation-manifest.sh"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Refuse a manifest that still carries repository defaults
+  ansible.builtin.command: >-
+    {{ noryx_deploy_path }}/scripts/ops/validate-installation-manifest.sh
+    {{ noryx_deploy_path }}/rendered-noryx.yaml
+  changed_when: false
+
 - name: Apply baseline manifests
   ansible.builtin.command: kubectl apply --server-side --force-conflicts -k {{ noryx_deploy_path }}/deploy/k8s/base
   environment:

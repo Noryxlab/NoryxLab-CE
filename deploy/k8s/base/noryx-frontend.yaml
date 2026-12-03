@@ -8,6 +8,23 @@
 #
 # That split is what lets the EE overlay brand the product without running
 # `sed` over the application source: it ships its own config.js.
+#
+# One note on `oidc.url`, which is the identity base URL keycloak-js appends
+# /realms/<realm> to. It has to name the same issuer the backend validates in
+# NORYX_OIDC_ISSUER_URL, because the backend accepts exactly one - so both are
+# written as the platform domain and one substitution covers them.
+#
+# They were not always the same shape. This one named a separate identity host
+# while the backend named the platform domain with a path, so an operator
+# replacing "the platform domain" fixed the backend and left the console
+# pointing at a host that does not exist. The console loaded, the version
+# endpoint answered, every smoke-test check passed, and signing in went
+# nowhere: nothing in a healthy installation reads that value except a browser.
+# Found on 2026-12-03.
+#
+# This explanation lives here, in a YAML comment, and not inside config.js
+# below - that content is served to every visitor's browser, and the manifest
+# validator reads it as a value rather than as prose.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -21,7 +38,7 @@ data:
       apiBaseUrl: '',
       authMode: 'oidc',
       oidc: {
-        url: 'https://auth.example.local',
+        url: 'https://datalab.example.local/auth',
         realm: 'noryx',
         clientId: 'noryx-frontend'
       },
