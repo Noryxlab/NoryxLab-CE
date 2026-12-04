@@ -291,6 +291,32 @@
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
 
+# Les deux travaux de sauvegarde sont livres suspendus, parce qu'ils ne peuvent
+# pas tourner sans cible. Mais une installation qui en a une les a reprises, et
+# un apply des manifests de base les resuspendrait - en silence, sur une
+# plateforme dont les sauvegardes marchaient la veille. C'est la derive de
+# manifeste dans le sens le plus couteux : elle ne se voit qu'au moment ou on
+# cherche une sauvegarde qui n'existe pas.
+#
+# La presence du secret noryx-backup-target est le signal qu'un operateur a
+# choisi une cible. Si elle est la, les travaux reprennent.
+- name: Resume the backup jobs on an installation that has a target
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kubectl -n {{ noryx_namespace }} get secret noryx-backup-target >/dev/null 2>&1 || exit 0
+    for job in noryx-identity-backup noryx-database-backup; do
+      kubectl -n {{ noryx_namespace }} get cronjob "${job}" >/dev/null 2>&1 || continue
+      kubectl -n {{ noryx_namespace }} patch cronjob "${job}" \
+        -p '{"spec":{"suspend":false}}' >/dev/null
+      echo "resumed ${job}"
+    done
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: resumed_jobs
+  changed_when: "'resumed' in (resumed_jobs.stdout | default(''))"
+
 - name: Wait for PostgreSQL deployment
   ansible.builtin.command: kubectl -n {{ noryx_namespace }} rollout status deploy/postgres --timeout=180s
   environment:

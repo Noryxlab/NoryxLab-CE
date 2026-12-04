@@ -38,6 +38,13 @@ spec:
   #
   # Un travail suspendu dit la verite : il n'y a pas de cible. Les relancer
   # fait partie de la configuration de la cible, pas de l'installation.
+  #
+  # ATTENTION a l'inverse : sur une installation qui a deja une cible, un apply
+  # de ce fichier resuspend des travaux qui marchaient. Le role Ansible les
+  # reprend quand le secret noryx-backup-target existe ; une mise a jour faite
+  # a la main doit relancer configure-backup-target.sh, ou patcher suspend a
+  # false. Une sauvegarde arretee en silence ne se voit qu'au moment ou on la
+  # cherche.
   suspend: true
   schedule: "10 2 * * *"
   concurrencyPolicy: Forbid
@@ -124,6 +131,13 @@ spec:
   #
   # Un travail suspendu dit la verite : il n'y a pas de cible. Les relancer
   # fait partie de la configuration de la cible, pas de l'installation.
+  #
+  # ATTENTION a l'inverse : sur une installation qui a deja une cible, un apply
+  # de ce fichier resuspend des travaux qui marchaient. Le role Ansible les
+  # reprend quand le secret noryx-backup-target existe ; une mise a jour faite
+  # a la main doit relancer configure-backup-target.sh, ou patcher suspend a
+  # false. Une sauvegarde arretee en silence ne se voit qu'au moment ou on la
+  # cherche.
   suspend: true
   schedule: "20 2 * * *"
   concurrencyPolicy: Forbid
