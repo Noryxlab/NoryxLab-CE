@@ -23,6 +23,22 @@ metadata:
   namespace: noryx
   labels: { app.kubernetes.io/name: noryx-identity-backup }
 spec:
+  # Suspendu a la livraison, et c'est la seule valeur honnete.
+  #
+  # Ces deux travaux ont besoin du secret noryx-backup-target et de
+  # noryx-identity-backup-key, qu'aucune installation ne cree d'elle-meme :
+  # c'est scripts/ops/configure-backup-target.sh qui les pose, apres qu'un
+  # operateur a choisi ou partent les sauvegardes.
+  #
+  # Livres actifs, ils demarrent a l'heure et bouclent en
+  # CreateContainerConfigError indefiniment - 2 122 tentatives en moins de
+  # huit heures, mesure sur une installation neuve le 04/12/2026. Deux pods
+  # casses parmi des pods sains, que personne ne relie a une sauvegarde qui
+  # n'a jamais ete configuree, et du bruit qui enterre une vraie panne.
+  #
+  # Un travail suspendu dit la verite : il n'y a pas de cible. Les relancer
+  # fait partie de la configuration de la cible, pas de l'installation.
+  suspend: true
   schedule: "10 2 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
@@ -93,6 +109,22 @@ metadata:
   namespace: noryx
   labels: { app.kubernetes.io/name: noryx-database-backup }
 spec:
+  # Suspendu a la livraison, et c'est la seule valeur honnete.
+  #
+  # Ces deux travaux ont besoin du secret noryx-backup-target et de
+  # noryx-identity-backup-key, qu'aucune installation ne cree d'elle-meme :
+  # c'est scripts/ops/configure-backup-target.sh qui les pose, apres qu'un
+  # operateur a choisi ou partent les sauvegardes.
+  #
+  # Livres actifs, ils demarrent a l'heure et bouclent en
+  # CreateContainerConfigError indefiniment - 2 122 tentatives en moins de
+  # huit heures, mesure sur une installation neuve le 04/12/2026. Deux pods
+  # casses parmi des pods sains, que personne ne relie a une sauvegarde qui
+  # n'a jamais ete configuree, et du bruit qui enterre une vraie panne.
+  #
+  # Un travail suspendu dit la verite : il n'y a pas de cible. Les relancer
+  # fait partie de la configuration de la cible, pas de l'installation.
+  suspend: true
   schedule: "20 2 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3

@@ -96,4 +96,15 @@ ${KUBECTL} -n "${NAMESPACE}" create secret generic noryx-backup-target \
   --dry-run=client -o yaml | ${KUBECTL} apply -f - >/dev/null
 
 echo "  backups now go to ${BUCKET}${PREFIX:+/${PREFIX}}"
+# The jobs ship suspended, because until this script has run they have no
+# target and would loop in CreateContainerConfigError on every schedule.
+# Configuring the target is therefore what resumes them: anything else leaves
+# an installation with credentials for a backup that never runs.
+for job in noryx-identity-backup noryx-database-backup; do
+  if ${KUBECTL} -n "${NAMESPACE}" get cronjob "${job}" >/dev/null 2>&1; then
+    ${KUBECTL} -n "${NAMESPACE}" patch cronjob "${job}" -p '{"spec":{"suspend":false}}' >/dev/null
+    echo "  resumed ${job}"
+  fi
+done
+
 echo "  the credentials are in the secret noryx-backup-target: back them up with scripts/ops/backup-credentials.sh"
