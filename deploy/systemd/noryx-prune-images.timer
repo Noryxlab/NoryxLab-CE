@@ -1,0 +1,13 @@
+[Unit]
+Description=Nettoyage hebdomadaire des images de conteneur
+
+[Timer]
+# Le dimanche a 04:40, apres la sauvegarde hebdomadaire des volumes (03:20) et
+# apres les reconstructions nocturnes : nettoyer avant elles rendrait de la
+# place que la nuit suivante reprend.
+OnCalendar=Sun *-*-* 04:40:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

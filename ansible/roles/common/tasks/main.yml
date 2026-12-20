@@ -14,3 +14,35 @@
       - nfs-common
     state: present
     update_cache: true
+
+# Le nettoyage hebdomadaire des images de conteneur, sur chaque noeud.
+#
+# La reconstruction nocturne des environnements publie une image par nuit et
+# par environnement, et le noeud garde toutes les precedentes. Mesure le
+# 20/12/2026 : 87 Gio dans containerd sur le master du DC, 2,6 Gio de plus par
+# jour, saturation attendue a la mi-janvier - pendant une absence. Le worker
+# d'EMSE en portait 61.
+#
+# Hebdomadaire et sous seuil, parce que le probleme est lent : un nettoyage
+# quotidien supprimerait des images que la nuit suivante retire de nouveau.
+- name: Install the container image cleanup
+  ansible.builtin.copy:
+    src: "{{ noryx_repo_root }}/scripts/ops/prune-node-images.sh"
+    dest: /usr/local/sbin/noryx-prune-images
+    mode: "0755"
+
+- name: Install its systemd units
+  ansible.builtin.copy:
+    src: "{{ noryx_repo_root }}/deploy/systemd/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - noryx-prune-images.service
+    - noryx-prune-images.timer
+
+- name: Enable the weekly cleanup
+  ansible.builtin.systemd_service:
+    name: noryx-prune-images.timer
+    enabled: true
+    state: started
+    daemon_reload: true

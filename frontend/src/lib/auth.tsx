@@ -211,8 +211,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setStatus('expired');
     };
 
+    // L'adresse du fournisseur d'identite est resolue contre l'origine de la
+    // page avant d'etre remise a keycloak-js, qui exige une adresse absolue.
+    //
+    // Une installation servait `/auth`, ce qui se lit comme parfaitement
+    // raisonnable - c'est le meme hote, derriere le meme proxy - et ne marche
+    // pas : l'adaptateur construit ses points d'entree a partir de cette
+    // valeur et n'engage jamais le flux. Le symptome n'en parle pas. La console
+    // se charge, affiche son ecran de connexion, et apres le clic on arrive
+    // dans l'interface sans mot de passe et sans jeton : chaque appel revient
+    // "missing bearer token", pendant que Keycloak n'enregistre aucune
+    // tentative. Trouve le 10/12/2026 apres plusieurs jours, et seulement en
+    // comparant deux installations dont une seule fonctionnait.
+    //
+    // Resoudre ici plutot que corriger la configuration de chaque
+    // installation : une valeur relative est une maniere legitime de l'ecrire,
+    // et c'est au produit de l'accepter.
+    const identityUrl = new URL(config.oidc.url, window.location.origin).toString().replace(/\/$/, '');
+
     const keycloak = new Keycloak({
-      url: config.oidc.url,
+      url: identityUrl,
       realm: config.oidc.realm,
       clientId: config.oidc.clientId,
     });

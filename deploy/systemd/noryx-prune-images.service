@@ -1,0 +1,12 @@
+[Unit]
+Description=Retire les images de conteneur que plus rien n'utilise
+After=k3s.service
+
+[Service]
+Type=oneshot
+# Le seuil : on ne touche a rien sous 55% d'occupation. Un nettoyage qui
+# s'execute sans necessite coute un tirage d'image au prochain demarrage.
+Environment=SEUIL_POURCENT=55
+ExecStart=/usr/local/sbin/noryx-prune-images
+Nice=10
+IOSchedulingClass=idle
