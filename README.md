@@ -54,6 +54,7 @@ feature waiting for a key.
 | --- | --- |
 | Install NoryxLab Community Edition | [Step-by-step installation guide](docs/INSTALL_CE.md) |
 | Understand infrastructure requirements | [Infrastructure prerequisites](docs/INFRA_PREREQUISITES.md) |
+| Check a cluster version, or what the platform reserves | [Kubernetes compatibility and control-plane footprint](docs/KUBERNETES_COMPATIBILITY.md) |
 | Use the platform as a data practitioner | [Projects](docs/PROJECTS.md), [datasets](docs/S3_DATASET_MOUNTS.md), [bulk clinical imports](docs/DATASET_BULK_IMPORT.md) and [workspaces](docs/WORKSPACES.md) |
 | Chain computations and reproduce a result | [Flows](docs/FLOWS.md) and [replaying a run](docs/REPLAYING_A_RUN.md) |
 | Understand project agents and workflows | [Agent model and Enterprise runtime](docs/AGENTS.md) |
@@ -188,6 +189,7 @@ installation values in a private operations repository or secret manager.
 ### Operations
 
 - [Install Community Edition step by step](docs/INSTALL_CE.md)
+- [Kubernetes compatibility and control-plane footprint](docs/KUBERNETES_COMPATIBILITY.md) — which versions are proven, which are predicted, and the under-one-CPU footprint of the control plane
 - [Installing on a managed cluster](docs/INSTALLING_ON_A_MANAGED_CLUSTER.md) — EKS, GKE and AKS: what the cluster must provide, what degrades without Harbor or Longhorn, and the measured cost of a shared volume
 - [Bootstrap a VM](docs/BOOTSTRAP_VM.md)
 - [Image security and Harbor mirroring](docs/IMAGE_SECURITY.md)

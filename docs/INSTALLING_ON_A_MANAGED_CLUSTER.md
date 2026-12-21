@@ -8,6 +8,10 @@ answer was being reconstructed each time from reading the source. The figures
 below were measured on a running installation on 26 November 2026, not
 estimated.
 
+This document assumes the cluster version is settled. It is not covered here:
+see [Kubernetes compatibility and control-plane footprint](KUBERNETES_COMPATIBILITY.md)
+for the version table and for what the platform reserves.
+
 ## What is just Kubernetes
 
 Postgres, Keycloak, the backend, the frontend, workspaces, jobs, applications

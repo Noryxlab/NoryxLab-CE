@@ -13,6 +13,10 @@ managed Kubernetes - the prerequisites are different and are listed in
 ReadWriteMany storage class, node pools that can run a FUSE DaemonSet, an
 enforced NetworkPolicy implementation, and S3-compatible object storage.
 
+Which Kubernetes versions are proven and which are only predicted, and what the
+control plane reserves on any of them, are in
+[Kubernetes compatibility and control-plane footprint](KUBERNETES_COMPATIBILITY.md).
+
 ## Any OCI registry, not only Harbor
 
 The platform resolves the digest a tag points at through the **standard
