@@ -114,10 +114,10 @@ func (h Handlers) resolveAppAccess(
 	// as a side effect of sharing this function - which is the opposite of
 	// why it is shared.
 	switch mode {
-	case "private", "users", "organization", publicAppAccessMode:
+	case "private", "users", "organization", "authenticated", publicAppAccessMode:
 	default:
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "accessMode must be public, organization, users, or private"})
+			"error": "accessMode must be public, authenticated, organization, users, or private"})
 		return "", nil, nil, false
 	}
 

@@ -167,6 +167,20 @@ func (h Handlers) requireAppAccess(w http.ResponseWriter, r *http.Request, recor
 		// early return left the response untouched, so a refused private app
 		// answered 200 with an empty body. A browser showed a blank page and a
 		// client read it as success - the worst possible way to be denied.
+	case "authenticated":
+		// What the interface has been promising all along.
+		//
+		// "public" is labelled "any authenticated person" and grants access
+		// without requiring a session at all: an operator who read the screen
+		// and chose it opened an application to the whole internet, including
+		// a prospect's prototype and the customer names in its sample data.
+		// The label was wrong rather than the operator.
+		//
+		// The promise now has a mode that keeps it. Reaching this point means
+		// an identity was resolved above - an unauthenticated caller was
+		// already refused - so there is nothing left to check: being signed in
+		// is the whole condition.
+		return identity, true
 	case "users":
 		for _, userID := range record.AllowedUsers {
 			if appIdentityMatches(identity, userID) {

@@ -763,7 +763,8 @@ export const fr = {
     accessLabel: "Qui peut accéder à l’application",
     accessPrivate: "Membres du projet uniquement",
     accessOrganization: "Toute mon organisation",
-    accessPublic: "Toute personne authentifiée",
+    accessPublic: "Toute personne ayant le lien, connectée ou non",
+    accessAuthenticated: "Toute personne authentifiée",
     empty: "Aucune application",
     emptyHint:
       "Publiez une application Streamlit, Dash ou Shiny pour partager vos résultats sans donner accès au code.",

@@ -285,7 +285,26 @@ if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1 && [ -n "$co
   # separately from content: a credential this script cannot see is still
   # configured, and reporting it as missing would be a false alarm.
   env_value() { printf '%s\n' "$backend_env" | sed -n "s/^$1=//p" | head -n 1; }
-  env_present() { printf '%s\n' "$backend_env" | cut -d= -f1 | grep -qx "$1"; }
+
+  # Resolved, not merely declared.
+  #
+  # A credential comes from a secret, so the value above reads as empty and the
+  # first version of this check asked only whether the variable was named in the
+  # deployment. It is - with `optional: true` - on an installation whose secret
+  # does not exist, where the variable is therefore unset at runtime and the
+  # console answers "no model gateway is configured". The check reported a
+  # gateway to show on an installation that had none, which is the same defect
+  # this whole section exists to catch, one level down.
+  env_resolves() {
+    [ -n "$(env_value "$1")" ] && return 0
+    local ref key
+    ref=$(kubectl -n "$NAMESPACE" get deployment noryx-backend \
+      -o jsonpath="{range .spec.template.spec.containers[0].env[?(@.name==\"$1\")]}{.valueFrom.secretKeyRef.name}{end}" 2>/dev/null)
+    key=$(kubectl -n "$NAMESPACE" get deployment noryx-backend \
+      -o jsonpath="{range .spec.template.spec.containers[0].env[?(@.name==\"$1\")]}{.valueFrom.secretKeyRef.key}{end}" 2>/dev/null)
+    [ -n "$ref" ] || return 1
+    kubectl -n "$NAMESPACE" get secret "$ref" -o jsonpath="{.data.$key}" 2>/dev/null | grep -q .
+  }
   features=$(env_value NORYX_ENABLED_FEATURES | tr -d ' ')
   has_feature() { printf '%s' ",${features}," | grep -q ",$1,"; }
 
@@ -302,8 +321,8 @@ if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1 && [ -n "$co
       llmaas.js)
         if [ -z "$(env_value NORYX_LLMAAS_BASE_URL)" ]; then
           fail "llmaas.js is served and no model gateway is configured: the console appears and refuses"
-        elif ! env_present NORYX_LLMAAS_ADMIN_KEY; then
-          fail "a model gateway is configured with no NORYX_LLMAAS_ADMIN_KEY to read it with"
+        elif ! env_resolves NORYX_LLMAAS_ADMIN_KEY; then
+          fail "llmaas.js is served and no credential reaches the gateway: the console appears and refuses"
         else
           pass "llmaas.js has a gateway to show"
         fi ;;

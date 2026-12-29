@@ -743,7 +743,8 @@ export const en: Translations = {
     accessLabel: "Who can access the app",
     accessPrivate: "Project members only",
     accessOrganization: "My whole organisation",
-    accessPublic: "Any authenticated person",
+    accessPublic: "Anyone with the link, signed in or not",
+    accessAuthenticated: "Any authenticated person",
     empty: "No apps",
     emptyHint:
       "Publish a Streamlit, Dash or Shiny app to share your results without giving access to the code.",

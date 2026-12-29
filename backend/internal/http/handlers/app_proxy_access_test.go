@@ -183,3 +183,36 @@ func TestTheProxyTellsTheAppWhoIsBrowsing(t *testing.T) {
 		t.Errorf("the app must learn who is browsing, got %q", got)
 	}
 }
+
+// The mode the interface had been promising, and now keeps.
+//
+// "public" is labelled "any authenticated person" and grants access without
+// requiring a session at all. An operator who read that screen and chose it
+// opened a prospect's prototype to the whole internet, customer names in its
+// sample data included - the label was wrong, not the operator. This mode is
+// what that label describes: signed in is the whole condition, and not being
+// signed in is the whole refusal.
+func TestAnAuthenticatedAppAdmitsWhoeverIsSignedIn(t *testing.T) {
+	record := app.App{OwnerUserID: "owner"}
+	h := appProxyFixture(t, "authenticated", &record)
+
+	// Somebody with no relation to the project at all, and no role on it.
+	stranger := withSession(t, h, "outsider")
+	request := httptest.NewRequest(http.MethodGet, "/apps/x/", nil)
+	request.AddCookie(stranger)
+	if _, ok := h.requireAppAccess(httptest.NewRecorder(), request, record); !ok {
+		t.Error("a signed-in person must reach an app shared with every account")
+	}
+
+	// And an anonymous caller is refused, which is the whole difference from
+	// "public" and the reason this mode exists. A browser is sent to sign in
+	// rather than told 401, which is the platform's existing answer and the
+	// useful one: the person is one click from being allowed in.
+	recorder := httptest.NewRecorder()
+	if _, ok := h.requireAppAccess(recorder, httptest.NewRequest(http.MethodGet, "/apps/x/", nil), record); ok {
+		t.Fatal("an anonymous caller reached an app reserved to authenticated people")
+	}
+	if recorder.Code != http.StatusFound {
+		t.Errorf("expected a redirect to sign in, got %d", recorder.Code)
+	}
+}

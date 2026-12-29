@@ -283,6 +283,7 @@ export function CreateAppSheet({
                 options={[
                   { value: 'private', label: t('apps.accessPrivate') },
                   { value: 'organization', label: t('apps.accessOrganization') },
+                  { value: 'authenticated', label: t('apps.accessAuthenticated') },
                   { value: 'public', label: t('apps.accessPublic') },
                 ]}
               />
