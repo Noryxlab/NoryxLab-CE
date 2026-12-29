@@ -8,4 +8,20 @@ data["extensionsGallery"] = {
     "cacheUrl": "https://vscode.blob.core.windows.net/gallery/index",
     "controlUrl": ""
 }
+# Les vues web se servent depuis l'editeur, pas depuis un CDN.
+#
+# openvscode-server herite de product.json un modele d'URL qui envoie le
+# navigateur chercher la page hote de chaque vue web sur
+# <uuid>.vscode-cdn.net - un sous-domaine different a chaque vue. Deux raisons
+# de le retirer, et la premiere suffit : une installation air gapped n'a aucun
+# moyen de joindre ce CDN, donc le panneau d'une extension a vue web y reste
+# blanc, et c'est la seule panne de cette image qui ne se voit pas depuis le
+# serveur. La seconde est qu'un sous-domaine joker est precisement ce qu'un
+# filtre DNS d'entreprise laisse tomber la ou il laisse passer un nom connu.
+#
+# L'editeur sert la meme page lui-meme quand la cle est absente : verifie,
+# elle repond 200 sur /stable-<commit>/static/out/vs/workbench/contrib/webview/
+# browser/pre/index.html.
+data.pop("webviewContentExternalBaseUrlTemplate", None)
+
 p.write_text(json.dumps(data, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
