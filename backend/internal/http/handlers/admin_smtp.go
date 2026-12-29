@@ -180,7 +180,7 @@ func (h Handlers) SendUserPasswordResetEmail(w http.ResponseWriter, r *http.Requ
 	// duration cannot be right for both, so an installation sets it.
 	lifespan := int(h.passwordLinkLifetime.Seconds())
 	if lifespan <= 0 {
-		lifespan = int((72 * time.Hour).Seconds())
+		lifespan = int((336 * time.Hour).Seconds())
 	}
 	// The client and address the person is returned to. Both already known to
 	// the platform: the frontend client it issues tokens for, and the URL it

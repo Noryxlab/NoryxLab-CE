@@ -73,12 +73,19 @@ type Config struct {
 	// PasswordLinkLifetime is how long an emailed "choose your password" link
 	// stays valid.
 	//
-	// Seventy-two hours, because the act this serves is usually an invitation
-	// rather than a reset. A reset is pulled: somebody asked for it and is at
-	// their screen, so a short window costs nothing. An invitation is pushed to
-	// somebody who was not expecting it, and the common case is an account
-	// created on a Friday afternoon and read on Monday morning - sixty hours
-	// later. Twelve hours reads as generous until you count a weekend.
+	// A fortnight, because the act this serves is usually an invitation rather
+	// than a reset. A reset is pulled: somebody asked for it and is at their
+	// screen, so a short window costs nothing. An invitation is pushed to
+	// somebody who was not expecting it, and it has to survive a weekend, a
+	// busy week, and an address that goes to spam before being found.
+	//
+	// Twelve hours read as generous until two invitations sent to a client on a
+	// Thursday were opened the following Monday: both expired, the two testers
+	// stayed out for three days, and nothing said so - the refusal appears only
+	// in the realm events, which were not enabled. Seventy-two hours was the
+	// first correction and still failed the week where nobody looks at a new
+	// mailbox, so the rule is two weeks and it is the default rather than
+	// something each installation has to remember.
 	//
 	// The window is a real exposure: whoever holds the link sets the password.
 	// What makes seventy-two acceptable is that the link is single-use and
@@ -177,9 +184,9 @@ func Load() Config {
 		}
 	}
 
-	// See the field comment: seventy-two hours so an invitation sent on a
-	// Friday is still valid on Monday.
-	passwordLinkLifetime := 72 * time.Hour
+	// See the field comment: a fortnight, so an invitation survives a weekend
+	// and the week after it.
+	passwordLinkLifetime := 336 * time.Hour
 	if raw := strings.TrimSpace(os.Getenv("NORYX_PASSWORD_LINK_LIFETIME")); raw != "" {
 		parsed, err := time.ParseDuration(raw)
 		switch {
