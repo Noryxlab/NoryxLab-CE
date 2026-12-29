@@ -401,6 +401,11 @@ func (h Handlers) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to detach what the project had attached: " + err.Error()})
 		return
 	}
+	revokedTokens, err := h.revokeProjectTokens(projectID, time.Now().UTC())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to revoke the project's tokens: " + err.Error()})
+		return
+	}
 
 	if err := h.projectStore.DeleteProject(projectID); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to delete project"})
@@ -413,7 +418,8 @@ func (h Handlers) DeleteProject(w http.ResponseWriter, r *http.Request) {
 	// journal should be able to tell them apart.
 	h.emitAudit(r, userID, "project.delete", "project", projectID, projectID, "success", "",
 		map[string]any{"workloads": len(inventory.Items), "running": inventory.Running,
-			"agents": agents, "workflows": workflows, "detached": detached})
+			"agents": agents, "workflows": workflows, "detached": detached,
+			"revokedTokens": revokedTokens})
 }
 
 func (h Handlers) deleteProjectWorkspaces(projectID string) error {

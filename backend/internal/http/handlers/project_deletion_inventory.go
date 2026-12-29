@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"strings"
+	"time"
 )
 
 // What a project still holds, before anybody is allowed to delete it.
@@ -188,6 +189,39 @@ func (h Handlers) deleteProjectAgents(projectID string) (agents, workflows int, 
 		}
 	}
 	return agents, workflows, nil
+}
+
+// revokeProjectTokens ends the credentials that were scoped to the project.
+//
+// They are revoked and not deleted, for the reason the store gives: a token
+// that vanishes leaves its owner wondering whether it existed and an auditor
+// unable to say when access ended. But leaving them untouched was not the
+// alternative - a token naming a project that no longer exists authenticates
+// nobody and appears on no screen, and the nightly integrity check reported it
+// as a dangling reference every night until somebody looked, which is how this
+// was found.
+func (h Handlers) revokeProjectTokens(projectID string, at time.Time) (int, error) {
+	if h.apiTokenStore == nil {
+		return 0, nil
+	}
+	items, err := h.apiTokenStore.ListAll()
+	if err != nil {
+		return 0, err
+	}
+	revoked := 0
+	for _, item := range items {
+		if item.ProjectID != projectID || item.RevokedAt != nil {
+			continue
+		}
+		changed, err := h.apiTokenStore.Revoke(item.ID, item.UserID, at)
+		if err != nil {
+			return revoked, err
+		}
+		if changed {
+			revoked++
+		}
+	}
+	return revoked, nil
 }
 
 // isRunningStatus is deliberately generous about the words.
