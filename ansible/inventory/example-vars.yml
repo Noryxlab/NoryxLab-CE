@@ -83,7 +83,7 @@ noryx_frontend_image: harbor.example.org/noryx-ce/noryx-frontend:ce-web-0.7.0
 
 # The workspace environment images. The platform rebuilds these itself once it
 # is running; these are the tags it asks Kubernetes to pull.
-noryx_workspace_vscode_image: harbor.example.org/noryx-environments/noryx-vscode:0.1.6
+noryx_workspace_vscode_image: harbor.example.org/noryx-environments/noryx-vscode:0.1.9
 noryx_workspace_jupyter_image: harbor.example.org/noryx-environments/noryx-jupyter:0.1.1
 noryx_workspace_rstudio_image: harbor.example.org/noryx-environments/noryx-rstudio:0.1.1
 noryx_workspace_runtime_image: harbor.example.org/noryx-environments/noryx-runtime:0.1.0

@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Rebundle Continue's panel as one classic script, so it renders in Safari.
+
+Continue loads its interface with
+
+    <script type="module" src="https://vscode-remote+<host>.vscode-resource.vscode-cdn.net/.../gui/assets/index.js">
+
+In WebKit, module loads from a webview - the static tag and dynamic import()
+alike - are not routed through the webview's service worker. They go to the
+network, towards a virtual host whose wildcard certificate does not cover a
+second label, and die there: "The certificate for this server is invalid",
+"TypeError: Importing a module script failed". The panel stays blank, the
+extension host reports nothing, and the server sees no request at all.
+Classic scripts, stylesheets and fetch() are intercepted and work - which is
+why the Markdown preview, notebook outputs and the terminal never suffered.
+Reproduced on 2026-12-29 with headless WebKit 27.2 and the user's Safari;
+upstream: microsoft/vscode#355066, coder/code-server#8227.
+
+The fix stays inside the image: esbuild folds the module graph into a single
+IIFE file - 54 chunks, 6.4 MB, no import() left - and the extension's HTML
+template is rewritten to load it with a plain <script src>. No DNS wildcard,
+nothing to change on the person's browser. Continue's GUI uses neither
+import.meta nor workers, so the conversion is lossless.
+
+Every replacement asserts its count. A Continue release that changes the
+template must fail this build by name, not ship a panel that is blank again
+in every workspace at once.
+"""
+import glob
+import hashlib
+import io
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.request
+
+ESBUILD_VERSION = "0.25.5"
+ESBUILD_URL = (f"https://registry.npmjs.org/@esbuild/linux-x64/-/"
+               f"linux-x64-{ESBUILD_VERSION}.tgz")
+ESBUILD_SHA256 = "95a928d8187c6f7ad632a3f3bbf01f66dfd5b5adb724b8bfeec5fff73ff2d91a"
+
+MODULE_TAG = '<script type="module" nonce="${nonce}" src="${scriptUri}"></script>'
+CLASSIC_TAG = '<script nonce="${nonce}" src="${scriptUri}"></script>'
+ENTRY_REF = re.compile(r'Uri\.joinPath\(extensionUri, "gui/assets/index\.js"\)')
+
+
+def fail(message: str) -> None:
+    print(f"noryx-continue-classic-gui: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def fetch_esbuild(into: str) -> str:
+    # Three tries, like the marketplace loop above this step in the
+    # Dockerfile: a one-second network hiccup must not cost the night.
+    data = None
+    for attempt in range(1, 4):
+        try:
+            with urllib.request.urlopen(ESBUILD_URL, timeout=60) as response:
+                data = response.read()
+            break
+        except Exception as error:  # noqa: BLE001 - any failure is a retry
+            print(f"esbuild download attempt {attempt} failed: {error}", file=sys.stderr)
+            time.sleep(5)
+    if data is None:
+        fail(f"could not download esbuild {ESBUILD_VERSION}")
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != ESBUILD_SHA256:
+        fail(f"esbuild tarball sha256 {digest} != {ESBUILD_SHA256}; refusing to run it")
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+        member = archive.getmember("package/bin/esbuild")
+        archive.extract(member, into)
+    binary = os.path.join(into, "package/bin/esbuild")
+    os.chmod(binary, 0o755)
+    return binary
+
+
+def main() -> None:
+    homes = glob.glob("/opt/openvscode-server/extensions/continue.continue-*")
+    if len(homes) != 1:
+        fail(f"expected exactly one Continue directory, found {homes}")
+    home = homes[0]
+    entry = os.path.join(home, "gui/assets/index.js")
+    bundle = os.path.join(home, "gui/assets/index.iife.js")
+    extension = os.path.join(home, "out/extension.js")
+    for path in (entry, extension):
+        if not os.path.exists(path):
+            fail(f"{path} is missing; Continue's layout has changed")
+
+    with tempfile.TemporaryDirectory() as scratch:
+        esbuild = fetch_esbuild(scratch)
+        subprocess.run([esbuild, entry, "--bundle", "--format=iife",
+                        "--platform=browser", "--target=es2020", "--minify",
+                        "--legal-comments=none", "--log-level=warning",
+                        f"--outfile={bundle}"], check=True)
+
+    built = open(bundle, encoding="utf-8").read()
+    leftovers = built.count("import(") + len(re.findall(r'from"\./', built))
+    if leftovers:
+        fail(f"the bundle still carries {leftovers} module import(s); "
+             "esbuild did not fold the whole graph")
+
+    source = open(extension, encoding="utf-8").read()
+    tags = source.count(MODULE_TAG)
+    if tags != 2:
+        fail(f"expected the module tag twice in out/extension.js, found {tags}; "
+             "Continue changed its webview template - read it before shipping")
+    refs = ENTRY_REF.findall(source)
+    if len(refs) != 1:
+        fail(f"expected one reference to gui/assets/index.js, found {len(refs)}")
+    source = source.replace(MODULE_TAG, CLASSIC_TAG)
+    source = ENTRY_REF.sub('Uri.joinPath(extensionUri, "gui/assets/index.iife.js")', source)
+    open(extension, "w", encoding="utf-8").write(source)
+    print(f"continue: GUI rebundled as classic script ({os.path.getsize(bundle)} bytes), "
+          f"{tags} template tags and 1 entry reference rewritten in {os.path.basename(home)}")
+
+
+if __name__ == "__main__":
+    main()

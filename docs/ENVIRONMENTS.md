@@ -90,6 +90,20 @@ matched and fails the build rather than producing an image that silently
 offers them again, so a version bump of the editor is a red build and not a
 quiet regression. See `HOW_DATA_LEAVES_A_WORKSPACE.md`.
 
+The same image also rebundles the code assistant's panel
+(`environments/noryx-vscode/noryx-continue-classic-gui`). Continue loads its
+interface with `<script type="module">`, and WebKit does not route a webview's
+module loads through the webview's service worker: they leave for the network,
+towards a virtual host whose wildcard certificate does not cover a second
+label, and die there. The panel is blank in Safari and in every browser on
+iOS - with nothing in the extension host, nothing in the backend, and no
+request reaching the server at all, because none is made. The script folds the
+module graph into one classic script with esbuild (pinned by version and
+sha256) and rewrites the extension's HTML template to load it. It asserts the
+number of occurrences it rewrote, so a Continue release that changes that
+template fails the build by name instead of shipping a panel that is blank in
+every workspace at once. See `WORKSPACE_TROUBLESHOOTING.md`.
+
 An environment built *from* that image inherits the patch, since it inherits
 the filesystem. An environment that starts from an upstream image instead -
 `FROM python:3.12-slim` and an editor installed by hand - does not, and the
@@ -124,6 +138,27 @@ because a build spends that project's quota and is attributed to it.
 A failed revision keeps its reason. The build pod is deleted with its job
 within the day, so the last error line is copied into the record when the
 status is read, and shown beside the verdict in the revision list.
+
+## Keeping the shipped images current
+
+The in-cluster rebuild runs nightly and **rewrites the tag in place**. That is
+what keeps a base-image security fix reaching people without anyone acting,
+and it has a cost worth naming: the image behind `noryx-vscode:0.1.5` today is
+not the one that tag named three weeks ago, so there is nothing to roll back
+to when a rebuild changes behaviour. On 2026-12-29 the assistant panel went
+blank in every workspace and no previous artifact existed to compare against.
+
+Two rules follow, and the extension pins in the Dockerfile are the first:
+
+- **the editor and its extensions move together, on purpose.** A frozen editor
+  with extensions installed by name is not a pinned environment - the nightly
+  rebuild takes whatever the registry serves that day, and Continue went from
+  1.3 to 2.0 that way, between two nights, with nothing in the platform
+  changed. Bump them as one set, monthly, with the image tag.
+- **a tag is published only after a panel actually opened.** The platform's
+  checks assert that extensions are installed, never that they render. See
+  `WORKSPACE_TROUBLESHOOTING.md` section 9 for `scripts/ops/webview_probe.py`,
+  which must pass for both browser engines.
 
 ## Notes and limits
 

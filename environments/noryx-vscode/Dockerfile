@@ -171,6 +171,7 @@ RUN useradd -m -s /bin/bash noryx \
 # build documente est "docker build -f environments/noryx-vscode/Dockerfile .".
 # Un nom de fichier nu aurait ete cherche a la racine, et manque.
 COPY environments/noryx-vscode/noryx-check-extension-runtimes /usr/local/bin/noryx-check-extension-runtimes
+COPY environments/noryx-vscode/noryx-continue-classic-gui /usr/local/bin/noryx-continue-classic-gui
 
 USER noryx
 
@@ -238,11 +239,11 @@ RUN mkdir -p "/opt/noryx-vscode/data/Machine" \
     #
     # The editor is held at 1.109 because Pylance requires it, and the
     # extensions were installed by name - so each nightly rebuild took whatever
-    # the registry served that day. Continue went from 1.3 to 2.0 that way, and
-    # 2.0 moved where it reads its configuration: the platform kept writing
-    # ~/.continue/config.yaml, the extension started looking in
-    # ~/.continue/agents, and the assistant panel came up empty in every
-    # workspace at once. Nothing in the platform had changed.
+    # the registry served that day. Continue went from 1.3 to 2.0 that way,
+    # between two nightly builds, while nothing in the platform had changed.
+    # (The blank assistant panel of 2026-12-29 turned out to be something else
+    # - see noryx-continue-classic-gui - but a set of tools that moves under
+    # people overnight is a defect on its own.)
     #
     # A frozen editor with floating extensions is not a pinned environment. The
     # versions below are the ones the image was verified with; moving one is a
@@ -265,6 +266,11 @@ RUN mkdir -p "/opt/noryx-vscode/data/Machine" \
     # manifest of its own; leaving two is how a profile ends up being told it
     # owns the image's extensions.
     rm -f /opt/openvscode-server/extensions/extensions.json; \
+    # Continue's panel is an ES module, which WebKit does not route through the
+    # webview's service worker: blank in Safari, with no trace anywhere. The
+    # helper folds it into one classic script and rewrites the template. It
+    # fails the build by name when a Continue release changes that template.
+    python3 /usr/local/bin/noryx-continue-classic-gui; \
     /opt/openvscode-server/node --version > /opt/noryx-vscode/NODE_VERSION; \
     python3 /usr/local/bin/noryx-check-extension-runtimes
 
