@@ -255,9 +255,12 @@ else
   pass "config.js is served"
   # Every declared extension must actually be fetchable. A 404 here is silent
   # in the browser: the console logs it and the feature simply is not there.
-  printf '%s' "$config" | grep -oE '"/extensions/[A-Za-z0-9_.-]+\.js"' | tr -d '"' | sort -u |
-  while IFS= read -r extension; do
-    [ -z "$extension" ] && continue
+  # Collected before the loop rather than piped into it. A pipeline runs its
+  # right-hand side in a subshell, so every failure counted here was counted in
+  # a process that then exited: the line printed FAIL and the script still ended
+  # with "Deployment looks healthy".
+  declared_extensions=$(printf '%s' "$config" | grep -oE '"/extensions/[A-Za-z0-9_.-]+\.js"' | tr -d '"' | sort -u)
+  for extension in $declared_extensions; do
     if [ "$(status GET "$extension")" = "200" ]; then
       pass "extension ${extension} is served"
     else
@@ -266,11 +269,82 @@ else
   done
 fi
 
+# 7b. An extension that is served must have a backend able to answer it.
+#
+#     Serving the file is the easy half. A client sandbox served assistant.js
+#     and llmaas.js perfectly while the edition declared neither feature and no
+#     assistant was deployed: both sections appeared in the administration
+#     screen and failed on the first click - one on a feature that is off, the
+#     other on "no model gateway is configured". No artefact was wrong. The two
+#     halves had simply never been compared, and only a person clicking found
+#     out.
+if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1 && [ -n "$config" ]; then
+  backend_env=$(kubectl -n "$NAMESPACE" get deployment noryx-backend \
+    -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}={.value}{"\n"}{end}' 2>/dev/null)
+  # A value taken from a secret reads as empty here, so presence is asked
+  # separately from content: a credential this script cannot see is still
+  # configured, and reporting it as missing would be a false alarm.
+  env_value() { printf '%s\n' "$backend_env" | sed -n "s/^$1=//p" | head -n 1; }
+  env_present() { printf '%s\n' "$backend_env" | cut -d= -f1 | grep -qx "$1"; }
+  features=$(env_value NORYX_ENABLED_FEATURES | tr -d ' ')
+  has_feature() { printf '%s' ",${features}," | grep -q ",$1,"; }
+
+  for extension in $declared_extensions; do
+    case "${extension##*/}" in
+      assistant.js)
+        if ! has_feature assistant; then
+          fail "assistant.js is served and the assistant feature is not declared: the section appears and refuses"
+        elif [ -z "$(env_value NORYX_ASSISTANT_URL)" ]; then
+          fail "the assistant feature is declared with no NORYX_ASSISTANT_URL to reach"
+        else
+          pass "assistant.js has a backend that can answer"
+        fi ;;
+      llmaas.js)
+        if [ -z "$(env_value NORYX_LLMAAS_BASE_URL)" ]; then
+          fail "llmaas.js is served and no model gateway is configured: the console appears and refuses"
+        elif ! env_present NORYX_LLMAAS_ADMIN_KEY; then
+          fail "a model gateway is configured with no NORYX_LLMAAS_ADMIN_KEY to read it with"
+        else
+          pass "llmaas.js has a gateway to show"
+        fi ;;
+    esac
+  done
+
+  # The other direction: a feature the installation declares with nothing
+  # behind it. A rollout never reports this, because the component that is
+  # missing is not the one being rolled out.
+  if has_feature assistant; then
+    assistant_service=$(env_value NORYX_ASSISTANT_URL | sed -e 's#^[a-z][a-z]*://##' -e 's#[:/].*##' -e 's#\..*##')
+    case "$assistant_service" in
+      ''|localhost|127*)
+        fail "the assistant feature is declared and NORYX_ASSISTANT_URL still points at ${assistant_service:-nothing}" ;;
+      *)
+        if kubectl -n "$NAMESPACE" get "deployment/$assistant_service" >/dev/null 2>&1; then
+          pass "the assistant the backend names is deployed"
+        else
+          fail "the assistant feature is declared and ${assistant_service} is not deployed in ${NAMESPACE}"
+        fi ;;
+    esac
+  fi
+
+  # Not a failure: an installation may sell the three built-in roles only. It
+  # becomes one the day somebody adds a row to the matrix, because the role is
+  # then accepted on write and neither listed nor assignable afterwards.
+  if [ "$EXPECT_EDITION" = "enterprise" ] && ! has_feature custom_rbac_matrix; then
+    printf '  note  custom_rbac_matrix is not declared: a role added to the matrix will not be assignable\n'
+  fi
+fi
+
 # 8. Background workers. They are started at boot and never mentioned again, so
 #    one silently not starting is invisible until the thing it watches fails -
 #    which is how three nights passed with no backup.
 if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1; then
-  logs=$(kubectl -n "$NAMESPACE" logs deployment/noryx-backend --tail=200 2>/dev/null)
+  # Read from the beginning, not the end. Workers announce themselves once, at
+  # boot, so a tail of the last lines finds them on a pod started minutes ago
+  # and never on one started last month: this reported all three workers dead
+  # on an installation where all three were running, which is the kind of
+  # false alarm that teaches an operator to stop reading the output.
+  logs=$(kubectl -n "$NAMESPACE" logs deployment/noryx-backend --limit-bytes=20000 2>/dev/null)
   for worker in "workspace reaper started" "job watcher started" "health watcher started"; do
     if printf '%s' "$logs" | grep -q "$worker"; then
       pass "${worker%% started*} is running"
@@ -280,6 +354,21 @@ if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1; then
   done
   if printf '%s' "$logs" | grep -q "no alert webhook configured"; then
     printf '  note  no alert webhook is configured: conditions are recorded, nobody is told\n'
+  fi
+
+  # Whether this installation can judge a bearer token at all.
+  #
+  # The verifier is built once, at boot, from the identity provider's signing
+  # keys. When that fetch failed the verifier was dropped and never rebuilt, so
+  # every token was refused for the life of the process - and refused as "no
+  # bearer token", naming the browser rather than the backend. One installation
+  # ran twenty-five days that way: pods healthy, pages served, nobody able to
+  # sign in. The fix retries, and this line is what would have found it on the
+  # first morning.
+  if printf '%s' "$logs" | grep -q "oidc verifier disabled"; then
+    fail "the identity verifier is off: no bearer token can be accepted until this pod is restarted"
+  elif printf '%s' "$logs" | grep -q "oidc verifier has no keys yet"; then
+    printf '  note  the identity provider was not up at boot; keys are fetched on the first token\n'
   fi
 fi
 
