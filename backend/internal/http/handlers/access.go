@@ -895,7 +895,22 @@ func (h Handlers) defaultIsGlobalAdmin(identity auth.Identity) bool {
 	if strings.TrimSpace(h.bootstrapAdminEmail) != "" && identity.MatchesEmail(h.bootstrapAdminEmail) {
 		return true
 	}
-	return false
+	// And the directory, because a browser session carries no roles at all.
+	//
+	// A session holds a token, a username and an expiry - nothing else - so the
+	// identity built from one has an empty role set by construction. Every path
+	// that authenticates by session therefore saw an administrator as an
+	// ordinary user: the console worked, because the application attaches a
+	// bearer token whose claims carry the role, and the application proxy did
+	// not, because a browser sends a cookie. One installation's owner never saw
+	// it - he matches the bootstrap account two lines above - while every other
+	// administrator was refused a private application with "app access denied".
+	//
+	// Asked of the directory by identifier, which is what isGlobalAdminUserID
+	// already did for API tokens; the two answers disagreeing about the same
+	// person is the defect, not the lookup. The answer is cached, and refuses
+	// rather than guesses when the directory will not speak.
+	return h.holdsGlobalAdminRole(identity.UserID())
 }
 
 func bearerTokenFromHeader(r *http.Request) (string, error) {
