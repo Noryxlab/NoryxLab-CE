@@ -372,6 +372,33 @@ if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1; then
   fi
 fi
 
+# 8b. The backend's own image, named twice.
+#
+#     `NORYX_PROJECT_FILES_IMAGE` runs the job that moves a project's files, and
+#     it is the backend's own image. An upgrade performed with `kubectl set
+#     image` changes the container and not the environment, so this value stays
+#     on the version before - silently, because the old tag usually still exists.
+#     It is only noticed on the day that tag has been pruned, and then as
+#     ImagePullBackOff on somebody's file operation. One installation sat four
+#     releases behind this way.
+#
+#     The Enterprise deploy script asserts the same equality before applying;
+#     this brings the check to every installation, including the ones upgraded
+#     by hand.
+if [ "$SKIP_CLUSTER" != "1" ] && command -v kubectl >/dev/null 2>&1; then
+  running_image=$(kubectl -n "$NAMESPACE" get deployment noryx-backend \
+    -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null)
+  files_image=$(kubectl -n "$NAMESPACE" get deployment noryx-backend \
+    -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="NORYX_PROJECT_FILES_IMAGE")].value}' 2>/dev/null)
+  if [ -z "$files_image" ]; then
+    printf '  note  NORYX_PROJECT_FILES_IMAGE is not set; project file operations fall back to the default\n'
+  elif [ "$files_image" = "$running_image" ]; then
+    pass "the project-files image is the backend's own"
+  else
+    fail "the project-files image is ${files_image}, the backend runs ${running_image}: a file operation will pull the older one"
+  fi
+fi
+
 # 9. The images the platform will ask Kubernetes to pull.
 #
 #    A workspace image named in the deployment and missing from the registry is
