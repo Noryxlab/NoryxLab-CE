@@ -234,14 +234,27 @@ RUN mkdir -p "/opt/noryx-vscode/data/Machine" \
     '  "continue.pauseCodebaseIndexOnStart": true' \
     '}' > "/opt/noryx-vscode/data/Machine/settings.json" \
  && set -eux; \
-    for ext in ms-python.python ms-python.vscode-pylance ms-python.debugpy ms-toolsai.jupyter charliermarsh.ruff Continue.continue; do \
+    # Pinned, every one of them.
+    #
+    # The editor is held at 1.109 because Pylance requires it, and the
+    # extensions were installed by name - so each nightly rebuild took whatever
+    # the registry served that day. Continue went from 1.3 to 2.0 that way, and
+    # 2.0 moved where it reads its configuration: the platform kept writing
+    # ~/.continue/config.yaml, the extension started looking in
+    # ~/.continue/agents, and the assistant panel came up empty in every
+    # workspace at once. Nothing in the platform had changed.
+    #
+    # A frozen editor with floating extensions is not a pinned environment. The
+    # versions below are the ones the image was verified with; moving one is a
+    # deliberate act with a rebuild behind it.
+    for ext in ms-python.python@2026.10.0 ms-python.vscode-pylance@2026.4.1 ms-python.debugpy@2026.6.0 ms-toolsai.jupyter@2025.9.1 charliermarsh.ruff@2026.98.0 Continue.continue@1.3.40; do \
       installe=0; \
       for essai in 1 2 3; do \
         if openvscode-server --user-data-dir /opt/noryx-vscode/data --extensions-dir /opt/openvscode-server/extensions --install-extension "$ext"; then installe=1; break; fi; \
         echo "extension $ext: tentative $essai echouee, nouvelle tentative dans 5s" >&2; \
         sleep 5; \
       done; \
-      if [ "$installe" = 0 ]; then echo "extension $ext: abandon apres 3 tentatives" >&2; exit 1; fi; \
+      if [ "$installe" = 0 ]; then echo "extension ${ext%%@*}: abandon apres 3 tentatives" >&2; exit 1; fi; \
     done; \
     for ext in ms-python.python ms-python.debugpy ms-toolsai.jupyter charliermarsh.ruff Continue.continue; do \
       ls -d "/opt/openvscode-server/extensions/$(echo "$ext" | tr "[:upper:]" "[:lower:]")"-* >/dev/null; \
