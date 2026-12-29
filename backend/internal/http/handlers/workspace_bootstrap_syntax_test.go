@@ -20,7 +20,7 @@ func TestLeScriptDeDemarrageEstDuShellValide(t *testing.T) {
 		"vscode", "wks-1", "jeton", "Stef", "stef@example.org",
 		false, "/home/noryx/.noryx-profile", "/mnt",
 		[]workspaceAttachedRepo{{Name: "etude", URL: "https://example.org/etude.git", DefaultRef: "main"}},
-		2, "models: []", "https://datalab.example.local", true, 3,
+		2, "models: []", true, 3,
 		// Un extrait ecarte : sa raison est un echo, donc du shell a valider
 		// comme le reste - et c'est exactement le genre de ligne qu'une
 		// apostrophe dans un nom de dataset casserait.
@@ -48,7 +48,7 @@ func TestLeScriptDeDemarrageEstDuShellValide(t *testing.T) {
 func TestUneConfigNonEcrivableNeTuePasLeWorkspace(t *testing.T) {
 	script := workspaceBootstrapScript(
 		"jupyter", "wks-2", "jeton", "Stef", "stef@example.org",
-		false, "/home/noryx/.noryx-profile", "/mnt", nil, 0, "", "https://datalab.example.local", false, 0, nil,
+		false, "/home/noryx/.noryx-profile", "/mnt", nil, 0, "", false, 0, nil,
 	)
 	if !strings.Contains(script, "could not be written; continuing without it") {
 		t.Fatal("l'echec d'ecriture de la config doit etre tolere et dit, pas fatal")
@@ -58,45 +58,35 @@ func TestUneConfigNonEcrivableNeTuePasLeWorkspace(t *testing.T) {
 	}
 }
 
-// Les vues web se servent depuis le workspace, et un lancement sans sudo
-// reste un lancement.
+// L'editeur demarre sans le mode restreint, sinon l'assistant n'existe pas.
 //
-// VS Code isole chaque vue web sur une origine a part et fabrique son adresse
-// avec un sous-domaine aleatoire. Un resolveur qui ne rend pas ces jokers ne
-// laisse jamais creer le cadre : l'extension qui l'attend reste sur
-// "Activating extension", aucune requete ne part, et rien n'apparait cote
-// serveur - Continue comme l'apercu Markdown, pourtant integre a l'editeur.
-// Le modele est donc reecrit vers le chemin de ce workspace, qui sert deja
-// cette page.
-func TestLesVuesWebSeServentDepuisLeWorkspace(t *testing.T) {
+// Le workspace ouvre un fichier multi-racines, que VS Code tient pour non
+// approuve : il demarre en mode restreint et desactive toute extension qui ne
+// declare pas le supporter. Continue n'en declare aucune, donc il disparait -
+// pas d'icone, pas de panneau, aucune erreur, rien dans aucun journal. Et la
+// decision d'approbation est gardee par le navigateur, pas dans le volume de
+// profil : elle se perd en changeant de navigateur, ce qui fait disparaitre
+// l'assistant sans que rien n'ait change cote plateforme.
+//
+// L'option n'est pas listee par --help mais existe bien : le serveur construit
+// la page avec enableWorkspaceTrust: !args["disable-workspace-trust"].
+func TestLEditeurDemarreSansModeRestreint(t *testing.T) {
 	script := workspaceBootstrapScript(
 		"vscode", "wks-7", "jeton", "Stef", "stef@example.org",
 		false, "/home/noryx/.noryx-profile", "/mnt", nil, 0, "models: []",
-		"https://datalab.example.local/", false, 0, nil,
+		false, 0, nil,
 	)
 
-	for _, attendu := range []string{
-		"webviewContentExternalBaseUrlTemplate",
-		"/workspaces/",
-		"contrib/webview/browser/pre/",
-	} {
-		if !strings.Contains(script, attendu) {
-			t.Errorf("le script ne reecrit pas l'adresse des vues web: %q manque", attendu)
-		}
+	if !strings.Contains(script, "--disable-workspace-trust") {
+		t.Error("l'editeur doit demarrer sans le mode restreint, qui desactive l'assistant")
 	}
 
-	// Sans sudo, sans droit d'ecriture ou sans python, le workspace demarre
-	// quand meme : il n'aura pas de vue web, ce qu'il n'avait pas non plus
-	// avant. Un editeur qui refuse de demarrer serait une regression pire que
-	// le defaut corrige.
-	if !strings.Contains(script, "command -v sudo") || !strings.Contains(script, "|| true; fi") {
-		t.Error("la reecriture doit etre gardee et toleree, pas fatale")
-	}
-
-	// L'adresse publique arrive avec une barre finale sur certaines
-	// installations, et deux barres dans une URL de vue web est exactement le
-	// genre de detail qui casse en silence.
-	if strings.Contains(script, "example.local//workspaces") {
-		t.Error("la barre finale de l'adresse publique n'est pas absorbee")
+	// La reecriture de product.json posee le 29/12/2026 est retiree : le
+	// client web ne lit pas product.json - la configuration injectee dans la
+	// page porte productConfiguration vide, et le gabarit des vues web est
+	// compile dans workbench.js. Elle n'a jamais rien change, et la laisser
+	// ferait croire a une protection qui n'existe pas.
+	if strings.Contains(script, "webviewContentExternalBaseUrlTemplate") {
+		t.Error("le script ne doit plus reecrire product.json: le client web ne le lit pas")
 	}
 }

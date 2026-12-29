@@ -710,7 +710,7 @@ func TestUnJetonDeComposantNeLitPasToutEnBlanc(t *testing.T) {
 // comptait les tours et abandonnait.
 func TestRStudioConnaitSonUtilisateurAvantDeDemarrer(t *testing.T) {
 	script := workspaceBootstrapScript("rstudio", "ws-1", "jeton", "", "", false,
-		"/home/noryx/.noryx-profile", "/mnt", nil, 0, "", "https://datalab.example.local", false, 0, nil)
+		"/home/noryx/.noryx-profile", "/mnt", nil, 0, "", false, 0, nil)
 	exportation := strings.Index(script, "export USER=noryx LOGNAME=noryx HOME=/home/noryx")
 	serveur := strings.Index(script, "/usr/lib/rstudio-server/bin/rserver")
 	if exportation < 0 {

@@ -825,7 +825,6 @@ func (h Handlers) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
 			attachedRepos,
 			len(attachedDatasets),
 			continueConfig,
-			h.publicURL,
 			// Des liens seulement quand l'arbre n'arrive pas en volume : les
 			// deux veulent le meme /extracts, et un montage en lecture seule
 			// ne se laisse pas remplir de liens.
@@ -1475,7 +1474,6 @@ func workspaceBootstrapScript(
 	attachedRepos []workspaceAttachedRepo,
 	datasetMountCount int,
 	continueConfig string,
-	publicURL string,
 	hasExtractManifest bool,
 	refusedExtractFiles int,
 	skippedExtracts []string,
@@ -1791,40 +1789,32 @@ func workspaceBootstrapScript(
 			fmt.Sprintf(`if [ -x "%s/bin/python" ]; then export PATH="%s/bin:$PATH"; fi`, projectVenvPathExpression(), projectVenvPathExpression()),
 			// pip --user puts console scripts here, and this was missing too.
 			"export PATH=$HOME/.local/bin:$PATH",
-			// Les vues web se servent depuis ce workspace, sans sous-domaine.
+			// The editor opens a multi-root workspace, which VS Code treats as
+			// untrusted: it starts in Restricted Mode and disables every
+			// extension that does not declare support for it. Continue declares
+			// none, so the assistant simply is not there - no icon, no panel, no
+			// error, and nothing in any log. A person sees a feature the product
+			// promises silently missing, and the only cure is a dialog they have
+			// to find and accept on every browser they use, because the web
+			// workbench keeps that decision in browser storage and not in the
+			// profile volume we back up.
 			//
-			// VS Code isole chaque vue web sur une origine a part, et le modele
-			// livre dans product.json la fabrique avec un sous-domaine
-			// aleatoire - <uuid>.vscode-cdn.net, ou <uuid> suivi de l'hote du
-			// serveur quand la cle est absente. Un resolveur qui ne rend pas
-			// ces jokers ne laisse jamais creer le cadre : l'extension qui
-			// l'attend reste sur "Activating extension", aucune requete ne
-			// part, et rien n'apparait nulle part cote serveur. Toutes les
-			// extensions a panneau tombent ensemble - Continue comme l'apercu
-			// Markdown, qui est pourtant integre a l'editeur.
+			// Restricted Mode protects a laptop that opens somebody else's
+			// repository. This is a single-tenant pod the person just launched
+			// for themselves, on their own project volume, with a terminal in it
+			// and network egress already decided by policy - it withholds nothing
+			// an attacker could not have anyway, and withholds the tooling from
+			// the owner.
 			//
-			// Le modele est donc reecrit vers le chemin de ce workspace, qui
-			// sert deja cette page. Une installation sans joker DNS ni
-			// certificat supplementaire fonctionne, air gapped comprise, ce qui
-			// est la seule chose qu'un client coupe du monde puisse exiger.
-			//
-			// Le prix est l'isolation : toutes les vues web d'une session
-			// partagent l'origine de l'editeur. Les extensions sont epinglees
-			// dans l'image, donc le code qui s'y execute est celui que
-			// l'installation a choisi - c'est ce qui rend l'echange
-			// acceptable, et il merite d'etre reconsidere le jour ou une
-			// installation laisse installer n'importe quelle extension.
-			//
-			// Ecrit au lancement et pas dans l'image, parce que le chemin
-			// contient l'identifiant du workspace. Sans sudo, sans droit
-			// d'ecriture ou sans python, le workspace demarre quand meme : il
-			// n'aura pas de vue web, ce qu'il n'avait pas non plus avant.
-			fmt.Sprintf(`if command -v sudo >/dev/null 2>&1; then sudo -n python3 -c 'import json,sys;p="/opt/openvscode-server/product.json";d=json.load(open(p));d["webviewContentExternalBaseUrlTemplate"]=sys.argv[1].rstrip("/")+"/workspaces/"+sys.argv[2]+"/stable-"+d["commit"]+"/static/out/vs/workbench/contrib/webview/browser/pre/";json.dump(d,open(p,"w"),ensure_ascii=True,indent=2)' %s %s 2>/dev/null || true; fi`,
-				shellQuote(publicURL), shellQuote(workspaceID)),
+			// The flag is undocumented in --help and real: the server builds the
+			// workbench with `enableWorkspaceTrust: !args["disable-workspace-trust"]`.
+			// Verified on 1.109.5 - without it the trust dialog appears and the
+			// Continue icon is absent; with it, neither.
 			ideCommandPrefix+"openvscode-server \\",
 			"  --host 0.0.0.0 \\",
 			"  --port 8888 \\",
 			"  --without-connection-token \\",
+			"  --disable-workspace-trust \\",
 			fmt.Sprintf("  --user-data-dir %s \\", shellQuote(profileMountPath+"/vscode/data")),
 			fmt.Sprintf("  --extensions-dir %s \\", shellQuote(profileMountPath+"/vscode/extensions")),
 			fmt.Sprintf("  --server-base-path /workspaces/%s \\", workspaceID),

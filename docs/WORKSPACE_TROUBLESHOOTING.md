@@ -67,6 +67,10 @@ receive HTTP `200`.
   - trigger `GET /api/v1/workspaces` authenticated to re-sync runtime records
 - `403 insufficient role for workspace access/deletion`
   - caller is not `editor|admin` on workspace project
+- an extension is absent from the activity bar
+  - workspace trust / Restricted Mode: see section 8
+- an extension's side panel stays blank, the editor itself works
+  - module loading in WebKit: see section 9
 
 ## 6) Browser-side checks
 
@@ -74,6 +78,10 @@ receive HTTP `200`.
 - allow popups for `datalab.example.local`
 - check DevTools Network for first failing request under `/workspaces/<workspaceID>/...`
 - if first failing response is JSON, read its `error` value and map with sections above
+- the platform's checks all describe what the server **serves**; nothing
+  describes what the browser **does** with it. A defect that lives entirely in
+  the browser is invisible to every one of them - sections 8 and 9 are the method for
+  that class.
 
 ## 7) The workspace reports "failed" seconds after launch
 
@@ -132,3 +140,80 @@ Anything owned by `0 0` under the profile mount is the residue above.
 grepping for either finds nothing. Three separate attempts to catch this
 failure looked in the control-plane namespace and concluded, wrongly, that no
 pod was ever created.
+
+## 8) An extension is missing entirely from the activity bar
+
+Before looking at anything else: VS Code opens the workspace as a multi-root
+`.code-workspace`, and an **untrusted** workspace starts in Restricted Mode,
+which disables every extension that does not declare support for it. Continue
+declares none. The symptom is not an error - the icon is simply absent, or
+present with an empty panel, and nothing appears in any log.
+
+The platform launches the editor with `--disable-workspace-trust`, so this
+should not happen. It is worth checking when it does, because the flag is
+undocumented in `--help` and easy to lose in an edit:
+
+```bash
+kubectl -n noryx-loads exec <pod> -- sh -c \
+  'tr "\0" " " < /proc/1/cmdline | grep -o "disable-workspace-trust"'
+```
+
+A person who hits this on an older build can get the extension back by
+accepting the trust dialog - but note that decision is kept **in the browser**,
+not in the profile volume, so it is lost on another browser, in a private
+window, or when site data is cleared. An assistant that "worked last week" and
+is now absent, with nothing changed on the platform, is usually this.
+
+## 9) An extension's side panel is blank
+
+The editor opens, files edit, the terminal works - and one extension's panel
+stays empty. There is no error anywhere: not in the extension host log, not in
+the backend, not in the access log, because **no request is made**.
+
+An extension panel is a webview: a cross-origin iframe whose resources are
+served by a service worker inside it. Three loads behave differently there,
+and the difference is the whole diagnosis:
+
+| how the panel loads its code | intercepted by the service worker |
+| --- | --- |
+| classic `<script src>`, stylesheets, `fetch()` | yes |
+| `<script type="module">` and `import()`, in **WebKit** | **no** - they go to the network and fail TLS |
+
+So in Safari, and in every browser on iOS and iPadOS, a panel built as an ES
+module is blank while everything else in the editor is fine. Upstream:
+[microsoft/vscode#355066](https://github.com/microsoft/vscode/issues/355066),
+[coder/code-server#8227](https://github.com/coder/code-server/issues/8227).
+
+### Tell the two apart in ten seconds
+
+Open a Markdown preview, or a notebook with saved outputs. Both are webviews
+and both load classic scripts.
+
+- preview renders, panel blank → module loading. The image's build-time fix
+  did not run, or the extension changed how it loads its interface.
+- preview blank too → the webview machinery itself. Check the service worker
+  registered, and that the page is served over HTTPS on a real hostname.
+
+### Measure it instead of guessing
+
+```bash
+python3 scripts/ops/webview_probe.py https://datalab.example.local/workspaces/<id>/ \
+    --engine webkit --view Continue --expect "Select model"
+```
+
+It opens the editor in a real engine, **clicks the panel's activity-bar icon**,
+reads the innermost webview frame, and exits non-zero when nothing rendered -
+printing the console, page errors and failed requests of every frame, including
+the webview's own, which the page's console does not show. Run it for both
+`--engine webkit` and `--engine chrome` before publishing an environment image
+tag: a panel that renders in one engine proves nothing about the other.
+
+Two traps, both paid for:
+
+- **Do not open the panel from the command palette.** Typing a view name there
+  lands in VS Code's built-in Chat, which looks like an assistant panel,
+  answers, and is not the extension under test. Click the icon.
+- **Do not conclude from what the server serves.** The assets were served with
+  a `200` throughout the incident of 2026-12-29; the defect was in what the
+  browser did with them.
+
