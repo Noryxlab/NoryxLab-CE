@@ -74,6 +74,7 @@ func (h Handlers) platformHealth() healthReport {
 	alerts = append(alerts, h.certificateAlerts()...)
 	alerts = append(alerts, h.backupAlerts()...)
 	alerts = append(alerts, h.deploymentAlerts()...)
+	alerts = append(alerts, h.registryAlerts()...)
 	alerts = append(alerts, h.workspaceLifetimeAlerts()...)
 	alerts = append(alerts, h.stuckWorkspaceAlerts()...)
 	alerts = append(alerts, h.storageCapacityAlerts()...)
