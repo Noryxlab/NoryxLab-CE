@@ -97,7 +97,7 @@ func TestLeScriptAvecDepotAuthentifieEstDuShellValide(t *testing.T) {
 			Name: "etude", URL: "https://dev.azure.com/essilor/_git/etude",
 			DefaultRef: "main", AuthEnvName: "NORYX_SECRET_AZURE",
 		}},
-		2, "models: []", true, 3, nil,
+		2, "models: []", "https://datalab.example.local", true, 3, nil,
 	)
 	chemin := filepath.Join(t.TempDir(), "bootstrap.sh")
 	if err := os.WriteFile(chemin, []byte(script), 0o600); err != nil {
