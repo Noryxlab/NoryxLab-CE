@@ -117,6 +117,13 @@ func (h Handlers) GetDatasource(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "datasource not found"})
 		return
 	}
+	// Enriched here as the listing does it, and for the same reason: the stored
+	// row records what was asked for, the runtime says what happened. Without
+	// this call the two disagreed on the same object at the same instant - the
+	// list said running since 12:13, the page said launching since the zero
+	// date - so somebody opening their database saw one that never finished
+	// starting, and the only way to see the truth was to go back to the list.
+	item = h.enrichDatasourceStatus(item)
 	named := []datasourcedomain.Datasource{item}
 	h.nameDatasourceOwners(named)
 	writeJSON(w, http.StatusOK, named[0])
