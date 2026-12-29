@@ -43,6 +43,21 @@
     ((noryx_bootstrap_realm | bool) and
      (noryx_bootstrap_password | default('')) in ['', 'change-me', 'CHANGE_ME_WITH_ANSIBLE_VAULT_OR_EXTRA_VARS'])
 
+# The namespace is named in two shapes, and only one of them looks like a
+# namespace. `namespace: noryx` is obvious; `kubernetes.io/metadata.name: noryx`
+# is a label selector inside a network policy, and the expression above does not
+# match it because the line does not begin with `name:`.
+#
+# Three selectors in noryx-loads-network-policies.yaml are written that way, and
+# an installation in any other namespace resolved all three to nothing: the
+# default-deny then stood alone, so no application was reachable through the
+# proxy, no workload could call the platform API, and the platform could not
+# reach its own data services. The proxy reported "starting" throughout, which
+# is what it says for every connection failure.
+#
+# Invisible on both installations that use `noryx`, and immediate on a sandbox
+# that does not. The Enterprise deploy script already substituted this shape;
+# only this path did not.
 - name: Patch deployment domain, registry and namespace placeholders
   ansible.builtin.shell: |
     set -euo pipefail
@@ -51,6 +66,7 @@
       -e 's#harbor.example.local#{{ harbor_registry_host }}#g' \
       -e 's#^\( *\)namespace: noryx$#\1namespace: {{ noryx_namespace }}#' \
       -e 's#^\( *\)name: noryx$#\1name: {{ noryx_namespace }}#' \
+      -e 's#kubernetes.io/metadata.name: noryx$#kubernetes.io/metadata.name: {{ noryx_namespace }}#' \
       -e 's#\([a-z-]*\)\.noryx\.svc\.cluster\.local#\1.{{ noryx_namespace }}.svc.cluster.local#g'
   args:
     executable: /bin/bash
@@ -284,6 +300,8 @@
   ansible.builtin.command: >-
     {{ noryx_deploy_path }}/scripts/ops/validate-installation-manifest.sh
     {{ noryx_deploy_path }}/rendered-noryx.yaml
+  environment:
+    EXPECT_NAMESPACE: "{{ noryx_namespace }}"
   changed_when: false
 
 - name: Apply baseline manifests
