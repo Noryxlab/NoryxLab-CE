@@ -64,7 +64,18 @@ func NewOIDCVerifier(issuer, jwksURL, audience string) (*OIDCVerifier, error) {
 	}
 
 	if err := v.refreshKeys(context.Background()); err != nil {
-		return nil, err
+		// The verifier is returned all the same, and the error is the caller's
+		// to log. Keys are fetched again by ensureKey on the first token that
+		// needs one, so a directory that is not up yet costs a cold start and
+		// nothing more.
+		//
+		// This used to return nil, and the caller stored that nil for the life
+		// of the process: an installation whose backend started before its
+		// identity provider accepted no bearer token for twenty-five days,
+		// while every pod reported healthy, every page loaded, and every
+		// refusal logged as "no bearer token" - which names the opposite
+		// cause and sent the search to the browser.
+		return v, err
 	}
 
 	return v, nil

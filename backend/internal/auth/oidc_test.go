@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -134,5 +135,73 @@ func TestAValidTokenIsAccepted(t *testing.T) {
 	}
 	if identity.Username != "alice" || identity.Email != "alice@example.test" {
 		t.Fatalf("identity = %+v", identity)
+	}
+}
+
+// A directory that is not up yet must cost a cold start, not the process.
+//
+// After a power cut nothing orders one deployment after another: the backend
+// came up first, its first fetch of the signing keys was refused, and the
+// construction returned nil. The caller stored that nil for the life of the
+// process, so the installation accepted no bearer token for twenty-five days
+// while every pod reported healthy - and each refusal logged as "no bearer
+// token", which names the opposite cause and sent the search to the browser.
+func TestTheVerifierSurvivesAnIdentityProviderThatIsNotUpYet(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const kid = "late-key"
+	jwks, err := json.Marshal(map[string]any{"keys": []map[string]string{{
+		"kty": "RSA", "kid": kid, "alg": "RS256", "use": "sig",
+		"n": base64.RawURLEncoding.EncodeToString(key.N.Bytes()),
+		"e": base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes()),
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var up atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !up.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(jwks)
+	}))
+	t.Cleanup(server.Close)
+
+	verifier, err := NewOIDCVerifier(testIssuer, server.URL, "noryx-api")
+	if err == nil {
+		t.Fatal("expected the unreachable key set to be reported")
+	}
+	if verifier == nil {
+		t.Fatal("the verifier was discarded: nothing will ever fetch the keys")
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss": testIssuer, "aud": "noryx-api", "sub": "u-1",
+		"preferred_username": "stef",
+		"exp":                time.Now().Add(time.Hour).Unix(),
+		"iat":                time.Now().Add(-time.Minute).Unix(),
+	})
+	token.Header["kid"] = kid
+	signed, err := token.SignedString(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := verifier.VerifyBearerToken(signed); err == nil {
+		t.Fatal("a token verified while the key set was still unreachable")
+	}
+
+	up.Store(true)
+	identity, err := verifier.VerifyBearerToken(signed)
+	if err != nil {
+		t.Fatalf("the verifier did not pick the keys up once the provider answered: %v", err)
+	}
+	if identity.Username != "stef" {
+		t.Fatalf("username = %q, want stef", identity.Username)
 	}
 }

@@ -170,9 +170,19 @@ func main() {
 	var verifier auth.Verifier
 	if strings.EqualFold(cfg.AuthMode, "oidc") {
 		oidcVerifier, err := auth.NewOIDCVerifier(cfg.OIDCIssuerURL, cfg.OIDCJWKSURL, cfg.OIDCAudience)
-		if err != nil {
+		switch {
+		case oidcVerifier == nil:
+			// Nothing to keep: the issuer itself is missing, which no retry
+			// fixes. Authentication is off, and says so.
 			log.Printf("warning: oidc verifier disabled: %v", err)
-		} else {
+		case err != nil:
+			// The keys are not here yet - the identity provider is still
+			// starting, which is the ordinary case after a power cut, since
+			// nothing orders one deployment after another. The verifier is
+			// kept and fetches them on the first token it is given.
+			log.Printf("oidc verifier has no keys yet: %v; they are fetched on the first token", err)
+			verifier = oidcVerifier
+		default:
 			verifier = oidcVerifier
 		}
 	}
