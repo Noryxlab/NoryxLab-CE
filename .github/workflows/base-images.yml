@@ -1,15 +1,27 @@
-# Are the pinned base images still safe to ship?
+# Is what we ship still safe to ship?
 #
-# The image scan in CI runs on a push, so it answers "did this change break
-# anything" - and a base image does not break on a push. It ages: nginx:1.27
-# sat on an Alpine whose openssl branch stopped receiving fixes, and the scan
-# went red weeks later on a commit that had touched nothing near it. The
-# author of that commit is then the person who has to understand a CVE, which
-# is the wrong person on the wrong day.
+# The scans in CI run on a push, so they answer "did this change break
+# anything" - and a vulnerability does not arrive on a push. It arrives on a
+# Tuesday, in a dependency nobody touched. nginx:1.27 sat on an Alpine whose
+# openssl branch stopped receiving fixes, and the scan went red weeks later on
+# a commit that had touched nothing near it. The author of that commit is then
+# the person who has to understand a CVE, which is the wrong person on the
+# wrong day.
 #
-# So the same question is asked on a clock. A red run here is not a broken
-# change; it is the pin having expired, and the work is to move it.
-name: Base images
+# So the same questions are asked on a clock: the pinned base images, the Go
+# standard library and modules, and the frontend's dependencies. A red run here
+# is not a broken change; it is a pin having expired, and the work is to move
+# it.
+#
+# **What this still cannot see.** It builds on a fresh runner, so it cannot
+# reproduce what a long-lived build host serves: on 2026-12-30 the frontend
+# running on a cluster carried 27 HIGH findings while this workflow was green,
+# because the runner rebuilt the apk-upgrade layer and the build host had not
+# since October. And it scans nothing we only mirror - Keycloak, PostgreSQL,
+# MinIO. Both are the job of `scripts/ops/scan-images.sh --running`, which
+# looks at the images a cluster actually runs. A green run here means the
+# sources are clear, not that an installation is.
+name: Security, on a clock
 
 on:
   schedule:
@@ -39,3 +51,53 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
           aquasec/trivy:0.74.0 image --exit-code 1 --severity CRITICAL
           --ignore-unfixed noryx-frontend:pinned
+
+      # Reported, never gated. An installation that cannot ship until every
+      # HIGH in a third-party base is cleared is an installation nobody
+      # upgrades - and the 27 findings of 2026-12-30 were all HIGH, so a
+      # CRITICAL-only gate said nothing about them. The point is a list
+      # somebody works through, written where it is read rather than mailed.
+      - name: What is in them, at HIGH, for the record
+        if: always()
+        run: |
+          {
+            echo "## Images, at CRITICAL and HIGH"
+            echo
+            echo '| Image | Findings |'
+            echo '| --- | ---: |'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for image in noryx-backend:pinned noryx-frontend:pinned; do
+            n=$(docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                  aquasec/trivy:0.74.0 image --scanners vuln --quiet -f json \
+                  --severity CRITICAL,HIGH "$image" 2>/dev/null \
+                | python3 -c 'import json,sys; d=json.load(sys.stdin); print(sum(len(r.get("Vulnerabilities") or []) for r in (d.get("Results") or [])))')
+            echo "| \`$image\` | $n |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  sources:
+    name: Dependencies still clear
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # The same two commands CI runs on a push. They are here because a Go
+      # standard-library advisory lands on its own schedule: the five findings
+      # of 2026-12-30 were published against a tree nobody had touched, and
+      # were only seen because somebody pushed.
+      - name: Go modules and standard library
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+          (cd backend && govulncheck ./...)
+      - run: npm ci --prefix frontend
+      - name: Frontend dependencies
+        run: npm audit --prefix frontend --omit=dev --audit-level=high
