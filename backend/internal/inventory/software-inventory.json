@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-06T09:29:28+00:00",
+  "generatedAt": "2026-12-30T20:38:00+00:00",
   "note": "Dependencies are read from the resolved graph; infrastructure licences are declared from their upstream project. Anything unreadable is reported as unknown rather than guessed.",
   "counts": {
     "total": 78,
@@ -56,7 +56,7 @@
     },
     {
       "name": "github.com/klauspost/compress",
-      "version": "v1.18.2",
+      "version": "v1.20.2",
       "licence": "Apache-2.0",
       "component": "backend",
       "origin": "detected",
@@ -176,22 +176,6 @@
     },
     {
       "name": "golang.org/x/crypto",
-      "version": "v0.57.0",
-      "licence": "BSD",
-      "component": "backend",
-      "origin": "detected",
-      "licenceFile": "LICENSE"
-    },
-    {
-      "name": "golang.org/x/mod",
-      "version": "v0.41.0",
-      "licence": "BSD",
-      "component": "backend",
-      "origin": "detected",
-      "licenceFile": "LICENSE"
-    },
-    {
-      "name": "golang.org/x/net",
       "version": "v0.60.0",
       "licence": "BSD",
       "component": "backend",
@@ -199,31 +183,7 @@
       "licenceFile": "LICENSE"
     },
     {
-      "name": "golang.org/x/sync",
-      "version": "v0.23.0",
-      "licence": "BSD",
-      "component": "backend",
-      "origin": "detected",
-      "licenceFile": "LICENSE"
-    },
-    {
-      "name": "golang.org/x/sys",
-      "version": "v0.48.0",
-      "licence": "BSD",
-      "component": "backend",
-      "origin": "detected",
-      "licenceFile": "LICENSE"
-    },
-    {
-      "name": "golang.org/x/term",
-      "version": "v0.46.0",
-      "licence": "BSD",
-      "component": "backend",
-      "origin": "detected",
-      "licenceFile": "LICENSE"
-    },
-    {
-      "name": "golang.org/x/text",
+      "name": "golang.org/x/mod",
       "version": "v0.42.0",
       "licence": "BSD",
       "component": "backend",
@@ -231,8 +191,48 @@
       "licenceFile": "LICENSE"
     },
     {
+      "name": "golang.org/x/net",
+      "version": "v0.64.0",
+      "licence": "BSD",
+      "component": "backend",
+      "origin": "detected",
+      "licenceFile": "LICENSE"
+    },
+    {
+      "name": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "licence": "BSD",
+      "component": "backend",
+      "origin": "detected",
+      "licenceFile": "LICENSE"
+    },
+    {
+      "name": "golang.org/x/sys",
+      "version": "v0.50.0",
+      "licence": "BSD",
+      "component": "backend",
+      "origin": "detected",
+      "licenceFile": "LICENSE"
+    },
+    {
+      "name": "golang.org/x/term",
+      "version": "v0.48.0",
+      "licence": "BSD",
+      "component": "backend",
+      "origin": "detected",
+      "licenceFile": "LICENSE"
+    },
+    {
+      "name": "golang.org/x/text",
+      "version": "v0.44.0",
+      "licence": "BSD",
+      "component": "backend",
+      "origin": "detected",
+      "licenceFile": "LICENSE"
+    },
+    {
       "name": "golang.org/x/tools",
-      "version": "v0.49.0",
+      "version": "v0.52.0",
       "licence": "BSD",
       "component": "backend",
       "origin": "detected",
@@ -512,7 +512,7 @@
     },
     {
       "name": "react-router",
-      "version": "8.3.1",
+      "version": "8.5.5",
       "licence": "MIT",
       "component": "frontend",
       "origin": "declared",
