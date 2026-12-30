@@ -69,6 +69,7 @@ func main() {
 	// platform keeps none: an agent that forgets its instructions on restart is
 	// worse than an absent feature, because somebody relied on it.
 	var agentStore store.AgentStore
+	var assistantConversations store.AssistantConversationStore
 	var agentTeamStore store.AgentTeamStore
 	var workflowStore store.WorkflowStore
 	var storageEndpointStore store.StorageEndpointStore = memory.NewStorageEndpointStore()
@@ -136,6 +137,7 @@ func main() {
 			settingsStore = &postgres.SettingsStore{Store: pg}
 			backupRunStore = &postgres.BackupRunStore{Store: pg}
 			agentStore = &postgres.AgentStore{Store: pg}
+			assistantConversations = &postgres.AssistantConversationStore{Store: pg}
 			agentTeamStore = &postgres.AgentTeamStore{Store: pg}
 			workflowStore = &postgres.WorkflowStore{Store: pg}
 			storageEndpointStore = &postgres.StorageEndpointStore{Store: pg}
@@ -244,6 +246,7 @@ func main() {
 		keycloakClient,
 		handlers.Options{
 			AgentStore:                       agentStore,
+			AssistantConversations:           assistantConversations,
 			AgentTeamStore:                   agentTeamStore,
 			OrganizationStore:                organizationStore,
 			PlatformRoleStore:                platformRoleStore,

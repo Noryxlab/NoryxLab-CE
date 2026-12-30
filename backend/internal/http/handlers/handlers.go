@@ -37,22 +37,23 @@ type Handlers struct {
 	organizationStore store.OrganizationStore
 	// platformRoleStore holds what a role may create (ADR-049). Optional:
 	// without it everybody is a user and the administrator is the realm role.
-	platformRoleStore    store.PlatformRoleStore
-	secretStore          store.SecretStore
-	projectVariableStore store.ProjectVariableStore
-	datasetStore         store.DatasetStore
-	datasourceStore      store.DatasourceStore
-	ontologyStore        store.OntologyStore
-	extractStore         store.ExtractStore
-	repositoryStore      store.RepositoryStore
-	projectResourceStore store.ProjectResourceStore
-	projectOntologyStore store.ProjectOntologyStore
-	userPreferenceStore  store.UserPreferenceStore
-	rbacPolicyStore      store.RBACPolicyStore
-	roleBaseCache        *rbacRoleBaseCache
-	backupRunStore       store.BackupRunStore
-	agentStore           store.AgentStore
-	workflowStore        store.WorkflowStore
+	platformRoleStore      store.PlatformRoleStore
+	secretStore            store.SecretStore
+	projectVariableStore   store.ProjectVariableStore
+	datasetStore           store.DatasetStore
+	datasourceStore        store.DatasourceStore
+	ontologyStore          store.OntologyStore
+	extractStore           store.ExtractStore
+	repositoryStore        store.RepositoryStore
+	projectResourceStore   store.ProjectResourceStore
+	projectOntologyStore   store.ProjectOntologyStore
+	userPreferenceStore    store.UserPreferenceStore
+	rbacPolicyStore        store.RBACPolicyStore
+	roleBaseCache          *rbacRoleBaseCache
+	backupRunStore         store.BackupRunStore
+	agentStore             store.AgentStore
+	assistantConversations store.AssistantConversationStore
+	workflowStore          store.WorkflowStore
 	// api is the platform's own HTTP surface, attached once the router exists,
 	// for the one caller inside the process that uses the API as a client: an
 	// agent acting as its owner. A pointer, because Handlers travels by value
@@ -145,6 +146,11 @@ type Handlers struct {
 }
 
 type Options struct {
+	// AssistantConversations keeps the threads of the project surface
+	// (ADR-062). Nil on a build without it, and every use checks: a
+	// conversation that cannot be stored must still be answered.
+	AssistantConversations store.AssistantConversationStore
+
 	// AgentStore holds the standing instructions users have left with the
 	// platform. Passed here rather than as one more positional argument: the
 	// constructor already takes more than anybody can read, and a store added
@@ -383,6 +389,7 @@ func New(
 		datasetSizeStore:                 options.DatasetSizeStore,
 		settings:                         options.Settings,
 		agentStore:                       options.AgentStore,
+		assistantConversations:           options.AssistantConversations,
 		workflowStore:                    options.WorkflowStore,
 		agentTeamStore:                   options.AgentTeamStore,
 		organizationStore:                options.OrganizationStore,
