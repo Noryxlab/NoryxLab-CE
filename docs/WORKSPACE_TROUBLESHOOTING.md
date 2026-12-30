@@ -166,6 +166,8 @@ is now absent, with nothing changed on the platform, is usually this.
 
 ## 9) An extension's side panel is blank
 
+The mechanism behind this section, in full, is `WEBVIEWS.md`.
+
 The editor opens, files edit, the terminal works - and one extension's panel
 stays empty. There is no error anywhere: not in the extension host log, not in
 the backend, not in the access log, because **no request is made**.
@@ -183,6 +185,37 @@ So in Safari, and in every browser on iOS and iPadOS, a panel built as an ES
 module is blank while everything else in the editor is fine. Upstream:
 [microsoft/vscode#355066](https://github.com/microsoft/vscode/issues/355066),
 [coder/code-server#8227](https://github.com/coder/code-server/issues/8227).
+
+### First: the platform's own frame headers
+
+A page served `X-Frame-Options: DENY` cannot be framed **by anything,
+including itself**, and the VS Code workbench frames its own origin for the
+web worker extension host and for every webview. Until 0.80.3 the platform set
+DENY on every route, the workspace proxy included, so no panel and no preview
+could ever render through it - while the same editor reached directly worked.
+
+```bash
+curl -sD - -o /dev/null -H "Authorization: Bearer $TOKEN" \
+  https://datalab.example.local/workspaces/<id>/ | grep -i x-frame-options
+```
+
+Expect `SAMEORIGIN` on `/workspaces/` and `/apps/`, `DENY` elsewhere. Anything
+in front of the platform - an ingress, an ALB, a corporate proxy - can set this
+header too, and a DENY added there has exactly the same effect.
+
+### Next: not in a private window
+
+Safari disables service workers in private browsing - they need to write to
+disk (CacheStorage, IndexedDB) and private mode forbids it. A VS Code webview
+serves all of its resources *through* its service worker, so **no extension
+panel can ever render in a Safari private window**, however healthy the
+platform is. Chrome's incognito keeps them, which is why the same test
+disagrees between browsers.
+
+A private window is the natural reflex for "let me try with a clean profile",
+and it is the wrong instrument here: it removes the exact mechanism under test.
+Diagnose in a normal window, and use a separate browser profile when a clean
+state is really needed.
 
 ### Tell the two apart in ten seconds
 

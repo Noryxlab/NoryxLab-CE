@@ -157,7 +157,7 @@ Two rules follow, and the extension pins in the Dockerfile are the first:
   changed. Bump them as one set, monthly, with the image tag.
 - **a tag is published only after a panel actually opened.** The platform's
   checks assert that extensions are installed, never that they render. See
-  `WORKSPACE_TROUBLESHOOTING.md` section 9 for `scripts/ops/webview_probe.py`,
+  `WEBVIEWS.md` and `WORKSPACE_TROUBLESHOOTING.md` section 9 for `scripts/ops/webview_probe.py`,
   which must pass for both browser engines.
 
 ## Notes and limits
