@@ -14,6 +14,10 @@ Generated from the release journal when a release is cut - do not edit by
 hand. The journal itself lives in the Enterprise repository, which is not
 public; everything it is willing to say in public is here and on the site.
 
+## 0.81.0-ee.1 — 30 December 2026
+
+NoryxLab 0.81.0 brings generative AI into a project. Ask a question about the project and the answer comes from its own code, data and workloads - nothing outside it. Describe an application, a job or an API and the assistant proposes the exact call the platform would make; you read it and apply it, and the audit trail records that you approved that call. It builds, starts and tests, and it never publishes: making something reachable from outside stays a human act on its own screen.
+
 ## 0.80.3-ee.1 — 30 December 2026
 
 NoryxLab 0.80.3: extension panels work again in a workspace - the code assistant, Markdown previews, notebook renderers. A security header the platform set on every route forbade the editor from framing its own views; it now allows an application to frame itself, and nothing else.
