@@ -5041,6 +5041,52 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/projects/{projectID}/assistant/changes/{changeID}/apply:
+    post:
+      tags: [Platform]
+      summary: Apply one change the project assistant proposed
+      description: >-
+        The assistant surface reads by itself and changes nothing by itself: when it
+        would create an application, launch a job or declare an API, it stores the exact
+        call and the page shows it. This endpoint runs that call as the caller, with the
+        caller's own rights on the project, and records in the audit trail that this
+        person approved this call. An approval is spent once, and a proposal that was
+        never applied expires after fifteen minutes.
+      operationId: applyAssistantChange
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectID
+          in: path
+          required: true
+          schema: { type: string }
+        - name: changeID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: >-
+            The call ran. httpStatus and body are the platform's own answer to it,
+            including when it refused - a missing role or an exhausted quota is reported
+            here rather than hidden behind a generic failure.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  httpStatus: { type: integer }
+                  method: { type: string }
+                  path: { type: string }
+                  body: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No such proposal - it may have expired, or belong to somebody else
+        '502':
+          description: The call could not be dispatched
   /api/v1/projects/{projectID}/assistant/conversations:
     get:
       tags: [Platform]
