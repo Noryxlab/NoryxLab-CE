@@ -2188,6 +2188,9 @@ export const fr = {
     reload: "Recharger la page",
     projectNotFound: "Projet introuvable",
     projectNotFoundHint: "Ce projet n’existe plus ou vous n’y avez plus accès.",
+    extensionUnknownTitle: 'Module introuvable',
+    extensionUnknownHint:
+      "Ce module n’est pas installé sur cette plateforme. Le lien vient peut-être d’une installation qui le propose.",
     sessionExpiredTitle: "Votre session a expiré",
     sessionExpiredHint:
       "Reconnectez-vous pour reprendre. Le travail en cours dans vos espaces n’est pas affecté : ils continuent de tourner.",

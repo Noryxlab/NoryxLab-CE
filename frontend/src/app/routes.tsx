@@ -13,6 +13,7 @@ import { DashboardsPage } from '@/routes/project/dashboards';
 import { ApisPage } from '@/routes/project/apis';
 import { ProjectDataPage } from '@/routes/project/data';
 import { ProjectMembersPage } from '@/routes/project/members';
+import { ProjectExtensionPage } from '@/routes/project/extension';
 import { ProjectSettingsPage } from '@/routes/project/settings';
 import { AccountPage } from '@/routes/account';
 import { AgentsPage } from '@/routes/agents';
@@ -57,6 +58,11 @@ export function AppRoutes() {
             {/* Les agents ont rejoint le projet, qui est le centre de Noryx :
                 un agent y travaille, y depense et y lira ses donnees. */}
             <Route path="agents" element={<AgentsPage />} />
+            {/* Les modules d'entreprise prennent leur place dans le projet par
+                le point d'extension declare, et non en modifiant ce fichier.
+                Le prefixe les garde distincts des sections du produit : un
+                module qui s'appellerait "data" ne masque rien. */}
+            <Route path="m/:extensionId" element={<ProjectExtensionPage />} />
             <Route path="members" element={<ProjectMembersPage />} />
             <Route path="settings" element={<ProjectSettingsPage />} />
           </Route>

@@ -2151,6 +2151,9 @@ export const en: Translations = {
     projectNotFound: "Project not found",
     projectNotFoundHint:
       "This project no longer exists, or you no longer have access to it.",
+    extensionUnknownTitle: 'Module not found',
+    extensionUnknownHint:
+      'This module is not installed on this platform. The link may come from an installation that offers it.',
     sessionExpiredTitle: "Your session has expired",
     sessionExpiredHint:
       "Sign in again to carry on. Work in your workspaces is unaffected: they keep running.",

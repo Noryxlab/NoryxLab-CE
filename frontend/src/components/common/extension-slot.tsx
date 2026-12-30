@@ -10,7 +10,15 @@ import { ErrorState } from './states';
  * The extension owns the element's contents; React only owns the element
  * itself, so an extension crashing cannot corrupt the React tree around it.
  */
-export function ExtensionSlot({ module }: { module: ExtensionModule }) {
+export function ExtensionSlot({
+  module,
+  context,
+}: {
+  module: ExtensionModule;
+  /** Passed through to the host, so a module mounted inside a project knows
+   *  which one without reading this application's URL. */
+  context?: { projectId?: string };
+}) {
   const { locale } = useI18n();
   const toast = useToast();
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -24,7 +32,7 @@ export function ExtensionSlot({ module }: { module: ExtensionModule }) {
       if (tone === 'error') toast.error(message);
       else if (tone === 'success') toast.success(message);
       else toast.info(message);
-    });
+    }, context ?? {});
 
     let cancelled = false;
     setError(null);
@@ -46,7 +54,7 @@ export function ExtensionSlot({ module }: { module: ExtensionModule }) {
     };
     // The host is rebuilt when the locale changes so the extension re-renders
     // in the new language.
-  }, [module, locale, toast]);
+  }, [module, locale, toast, context?.projectId]);
 
   if (error) return <ErrorState error={error} />;
 

@@ -198,6 +198,7 @@ export function Sidebar({
   const administered = useAdministeredOrganizations();
   const administers = isAdmin || (administered.data ?? []).length > 0;
   const adminModules = useExtensions('admin.section');
+  const projectModules = useExtensions('project.section');
   const { projectId } = useParams<{ projectId: string }>();
   const location = useLocation();
   const inAdministration = location.pathname.startsWith('/admin');
@@ -338,6 +339,21 @@ export function Sidebar({
             <div className="space-y-1">
               {projectItems(projectId).map((item) => (
                 <NavRow key={item.to} item={item} collapsed={collapsed} />
+              ))}
+              {/* Les modules d'entreprise poses dans le projet, apres les
+                  sections du produit : ils s'ajoutent a la navigation plutot
+                  que d'en ouvrir une seconde. */}
+              {projectModules.map((module) => (
+                <NavRow
+                  key={module.id}
+                  item={{
+                    to: `/projects/${projectId}/m/${module.id}`,
+                    labelKey: 'nav.agents' as TranslationKey,
+                    label: module.title[locale],
+                    icon: Puzzle,
+                  }}
+                  collapsed={collapsed}
+                />
               ))}
             </div>
             <NavLink

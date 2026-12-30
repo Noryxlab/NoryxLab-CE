@@ -66,6 +66,13 @@ export interface ExtensionHost {
   /** Escapes text for safe insertion into innerHTML. */
   escapeHTML: (value: unknown) => string;
   notify: (message: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
+  /** Where the extension was mounted, when the place carries meaning.
+   *
+   *  A `project.section` module is rendered inside one project and has no
+   *  other way to learn which: reading the URL would make it depend on this
+   *  application's routing, which is exactly the coupling the bare-element
+   *  contract exists to avoid. Empty for mount points that are not scoped. */
+  context: { projectId?: string };
 }
 
 export interface ExtensionModule {
@@ -147,6 +154,7 @@ export function useExtensions(mountPoint: ExtensionMountPoint): ExtensionModule[
 export function createHost(
   locale: 'fr' | 'en',
   notify: ExtensionHost['notify'],
+  context: ExtensionHost['context'] = {},
 ): ExtensionHost {
   return {
     api,
@@ -162,5 +170,6 @@ export function createHost(
     productName: config.brand.productName,
     escapeHTML,
     notify,
+    context,
   };
 }

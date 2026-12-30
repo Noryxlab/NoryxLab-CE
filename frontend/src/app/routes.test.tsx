@@ -41,3 +41,44 @@ describe('routes', () => {
     expect(topLevel).toContain('<Route path="agents" element={<Navigate to="/projects" replace />} />');
   });
 });
+
+/**
+ * Un point de montage declare et rendu nulle part est une promesse muette.
+ *
+ * `project.section` existait dans le contrat d'extension depuis ADR-015 et
+ * n'etait consomme par aucun ecran : un module Entreprise pouvait declarer
+ * qu'il vivait dans un projet et n'apparaitre jamais, sans erreur et sans
+ * trace. Rien ne pouvait le voir - ni le typage, ni les tests, parce qu'il ne
+ * manquait aucun code, seulement son appel.
+ */
+describe('point de montage des modules de projet', () => {
+  const source = readFileSync(new URL('./routes.tsx', import.meta.url), 'utf8');
+  const projectBlock = source.slice(
+    source.indexOf('path="projects/:projectId"'),
+    source.indexOf('<Route path="account"'),
+  );
+
+  it('sert un module d’entreprise a l’interieur du projet', () => {
+    expect(projectBlock).toContain('<Route path="m/:extensionId" element={<ProjectExtensionPage />} />');
+  });
+
+  it('consomme reellement le point de montage project.section', () => {
+    const page = readFileSync(new URL('../routes/project/extension.tsx', import.meta.url), 'utf8');
+    expect(page).toContain("useExtensions('project.section')");
+    // Le projet voyage par le contexte de l'hote : un module qui le lirait
+    // dans l'URL dependrait du routage de cette application, ce que le
+    // contrat a element nu existe precisement pour eviter.
+    expect(page).toContain('context={{ projectId }}');
+  });
+
+  it('passe le contexte jusqu’a l’hote de l’extension', () => {
+    const slot = readFileSync(
+      new URL('../components/common/extension-slot.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(slot).toContain('context ?? {}');
+    // Changer de projet doit remonter le module, pas lui laisser afficher les
+    // donnees du precedent.
+    expect(slot).toContain('context?.projectId]');
+  });
+});
