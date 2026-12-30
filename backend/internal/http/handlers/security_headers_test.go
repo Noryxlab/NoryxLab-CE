@@ -67,3 +67,31 @@ func TestLesEnTetesSontLaMemeSurUnRefus(t *testing.T) {
 		t.Error("un refus est sorti sans ses en-tetes")
 	}
 }
+
+// Une application servie par un proxy se met elle-meme en cadre.
+//
+// Le workbench VS Code construit des iframes de sa propre origine : l'hote
+// d'extensions web, et chaque panneau d'extension ou apercu. X-Frame-Options
+// DENY interdit aussi ce cas, donc un workspace perdait son assistant, son
+// apercu Markdown et le rendu de ses notebooks - sans aucune trace serveur,
+// le refus ayant lieu dans le navigateur apres un 200.
+func TestUneApplicationProxyfieePeutSeMettreEnCadre(t *testing.T) {
+	for _, chemin := range []string{
+		"/workspaces/abc/",
+		"/workspaces/abc/stable-1/static/out/vs/workbench/x.html",
+		"/apps/abc/",
+	} {
+		requete := httptest.NewRequest(http.MethodGet, chemin, nil)
+		if value := headersFrom(t, requete).Get("X-Frame-Options"); value != "SAMEORIGIN" {
+			t.Errorf("%s: X-Frame-Options = %q, attendu SAMEORIGIN", chemin, value)
+		}
+	}
+
+	// La console, elle, n'est jamais mise en cadre par personne.
+	for _, chemin := range []string{"/", "/api/v1/workspaces", "/swagger"} {
+		requete := httptest.NewRequest(http.MethodGet, chemin, nil)
+		if value := headersFrom(t, requete).Get("X-Frame-Options"); value != "DENY" {
+			t.Errorf("%s: X-Frame-Options = %q, attendu DENY", chemin, value)
+		}
+	}
+}

@@ -27,9 +27,33 @@ func (h Handlers) SecurityHeaders(next http.Handler) http.Handler {
 		header := w.Header()
 		// A sniffed content type is how an uploaded file becomes a script.
 		header.Set("X-Content-Type-Options", "nosniff")
-		// The console is never framed. Workspace and application views are
-		// served on their own routes by the proxy, not from here.
-		header.Set("X-Frame-Options", "DENY")
+		// The console is never framed - but what the proxies carry frames
+		// itself.
+		//
+		// This middleware wraps the whole mux, and the workspace and
+		// application proxies are part of it. The comment here used to say
+		// their views were "served on their own routes, not from here",
+		// which was simply not true, and the cost was invisible: the VS Code
+		// workbench builds iframes of its own origin - the web worker
+		// extension host, and every extension panel and preview - and DENY
+		// forbids a page from being framed at all, including by itself. So a
+		// workspace had no assistant panel, no Markdown preview and no
+		// notebook renderer, while files, terminal and editing worked
+		// perfectly.
+		//
+		// Nothing on the platform could see it. The refusal happens in the
+		// browser, after a 200, and leaves one console line. Measured on
+		// 2026-12-30: same image, same flags, same browser, same minute -
+		// the editor reached directly rendered every panel, the same editor
+		// reached through this middleware rendered none.
+		//
+		// SAMEORIGIN keeps what the header is for - another site still
+		// cannot frame a workspace - and lets an application frame itself.
+		if servesAnApplicationThatFramesItself(r.URL.Path) {
+			header.Set("X-Frame-Options", "SAMEORIGIN")
+		} else {
+			header.Set("X-Frame-Options", "DENY")
+		}
 		header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 
 		// HSTS only when the exchange reaching the browser is TLS. The
@@ -42,6 +66,12 @@ func (h Handlers) SecurityHeaders(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// servesAnApplicationThatFramesItself reports whether a path is proxied to
+// something the platform did not write and whose UI frames its own origin.
+func servesAnApplicationThatFramesItself(path string) bool {
+	return strings.HasPrefix(path, "/workspaces/") || strings.HasPrefix(path, "/apps/")
 }
 
 func requestReachedTheBrowserOverTLS(r *http.Request) bool {
