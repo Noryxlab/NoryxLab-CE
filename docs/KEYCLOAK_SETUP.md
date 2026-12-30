@@ -31,7 +31,15 @@ This script ensures:
 
 ## Version and organizations
 
-The platform baseline uses Keycloak `26.6.2`. The `organization` feature,
+The platform baseline uses Keycloak `26.7.5`.
+
+`26.7.2` is the floor, not a preference: every earlier release carries
+`CVE-2026-18963`, under which an unauthenticated attacker forces the password
+reset of any user without the verification link and sets credentials of their
+choosing. An installation that leaves the `reset-credentials` flow disabled is
+not exploitable - that is how the three installations ran until 2026-12-30 -
+but it is a realm setting, one click from being undone. **Do not enable
+password reset on anything older than `26.7.2`.** The `organization` feature,
 mandatory membership, and organization bootstrap are installed by the
 Enterprise Edition overlay. Keycloak remains the source of truth for identities
 when that extension is enabled.

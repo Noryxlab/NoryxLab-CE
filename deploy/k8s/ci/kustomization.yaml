@@ -22,7 +22,7 @@ images:
     newTag: "16"
   - name: harbor.example.local/noryx-ce/keycloak
     newName: quay.io/keycloak/keycloak
-    newTag: "26.6.2"
+    newTag: "26.7.5"
   # A NoryxLab-controlled mirror of the unchanged upstream MinIO image. Both
   # Docker Hub and Quay stopped serving this release anonymously. The digest
   # is deliberate: CI must test the same immutable image as installers mirror.

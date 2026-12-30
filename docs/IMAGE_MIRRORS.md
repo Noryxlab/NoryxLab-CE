@@ -48,7 +48,7 @@ store. None of them is a maintenance task.
 - Pin all consumers to a manifest digest, never a mutable tag. `postgres:16`
   broke that rule for a year: a floating tag whose mirror held 16.13 while
   upstream had moved to 16.15, and nothing said so. It is mirrored under
-  `postgres:16.15` as well, and that is what the deployments name.
+  `postgres:16.16` as well, and that is what the deployments name.
 - Before replacing a mirror, verify the upstream provenance, architecture and
   digest, then update this document and the image catalog in one commit.
 - Keep the old digest available while supported installations may still depend

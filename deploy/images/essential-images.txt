@@ -1,6 +1,6 @@
 # source_image target_image
-postgres:16.15 harbor.example.local/noryx-ce/postgres:16.15
-quay.io/keycloak/keycloak:26.6.2 harbor.example.local/noryx-ce/keycloak:26.6.2
+postgres:16.16 harbor.example.local/noryx-ce/postgres:16.16
+quay.io/keycloak/keycloak:26.7.5 harbor.example.local/noryx-ce/keycloak:26.7.5
 # Upstream stopped serving this release anonymously. NoryxLab mirrors the
 # unchanged upstream image at a pinned digest; see docs/IMAGE_MIRRORS.md.
 # MinIO is built, not mirrored: upstream no longer distributes community

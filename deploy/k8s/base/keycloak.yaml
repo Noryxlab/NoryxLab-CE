@@ -35,7 +35,7 @@ spec:
             limits:
               cpu: "2"
               memory: "2Gi"
-          image: harbor.example.local/noryx-ce/keycloak:26.6.2
+          image: harbor.example.local/noryx-ce/keycloak:26.7.5
           # `start`, not `start-dev`. Development mode keeps every session in
           # memory: restarting Keycloak - a platform upgrade, a node drain -
           # signs every user out, and the interface could only report that its
