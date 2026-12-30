@@ -77,16 +77,28 @@ func TestWhenAnAgentIsDue(t *testing.T) {
 	}
 }
 
-// The closed list has two entries, and the API verb is stored like the other.
+// The list stays closed, and reading joined it as its own entry.
+//
+// `read_api` is the same API with one verb, for the conversation surface of
+// ADR-062: it has to see a project's repositories, files and datasets, and
+// describing each of those as its own tool would be the second API the domain
+// comment refuses. It is a separate entry rather than a mode of `call_api`
+// precisely so a grant to act is never read as a grant to read, nor the
+// reverse.
 func TestTheAPIVerbIsOnTheClosedList(t *testing.T) {
-	kept := NormaliseActions([]string{"call_api", "CALL_API", "restart_app", "delete_everything"})
-	if len(kept) != 2 || kept[0] != ActionCallAPI || kept[1] != ActionRestartApp {
+	kept := NormaliseActions([]string{"call_api", "CALL_API", "restart_app", "read_api", "delete_everything"})
+	if len(kept) != 3 || kept[0] != ActionCallAPI || kept[1] != ActionRestartApp || kept[2] != ActionReadAPI {
 		t.Fatalf("kept = %v", kept)
 	}
-	if !ValidAction("call_api") || ValidAction("call_api ") == false || ValidAction("call") {
-		t.Fatal("ValidAction disagrees with the list")
+	for _, valid := range []string{"call_api", "call_api ", "read_api"} {
+		if !ValidAction(valid) {
+			t.Fatalf("ValidAction refuses %q", valid)
+		}
 	}
-	if len(Actions()) != 2 {
+	if ValidAction("call") || ValidAction("read") {
+		t.Fatal("ValidAction accepts something off the list")
+	}
+	if len(Actions()) != 3 {
 		t.Fatalf("Actions() = %v", Actions())
 	}
 }

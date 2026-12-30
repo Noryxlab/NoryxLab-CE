@@ -47,12 +47,19 @@ const (
 // access checks are the handlers' own, and every mutation is in the audit
 // trail with the agent named. Finer guard rails - per project, per path -
 // are a later chapter.
+// ActionReadAPI is the same API with one verb. It exists because the
+// generative-AI surface of ADR-062 has to see a project's data - its
+// repositories, its files, its datasets - and re-describing each of those as
+// its own tool would be the second API this comment already refuses. Reading
+// is not acting, so it is granted where acting is not: a conversation holds
+// it by default and changes nothing with it.
 const (
 	ActionRestartApp = "restart_app"
 	ActionCallAPI    = "call_api"
+	ActionReadAPI    = "read_api"
 )
 
-var knownActions = []string{ActionRestartApp, ActionCallAPI}
+var knownActions = []string{ActionRestartApp, ActionCallAPI, ActionReadAPI}
 
 // Actions is the closed list, in a stable order, for anything that needs to
 // show or validate it.
