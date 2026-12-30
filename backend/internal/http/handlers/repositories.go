@@ -449,6 +449,30 @@ func (h Handlers) AttachProjectRepository(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to persist repository validation"})
 		return
 	}
+	// Two repositories cannot land in the same directory.
+	//
+	// A workspace, a job and an application all clone into /repos/<name>,
+	// with the name lowercased and stripped of anything but letters, digits,
+	// -, _ and . - so "Wipelec" and "wipelec" are one directory, and so are
+	// "my repo" and "my-repo". The bootstrap finds a .git there and runs a
+	// pull instead of a clone, which means the second repository is never
+	// mounted and nothing says so: no error, no log line, and a person who
+	// attached two remotes sees one set of files and believes it is both.
+	//
+	// Found on 2026-12-30, with the same remote attached twice to the Wipelec
+	// project - harmless there, and the same silence if the two had been
+	// different remotes.
+	if other, clash, err := h.repositoryAttachedUnderSameDirectory(projectID, item); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read project repositories"})
+		return
+	} else if clash {
+		writeJSON(w, http.StatusConflict, map[string]string{
+			"error": "this project already has the repository \"" + other +
+				"\", which is cloned to the same directory as \"" + item.Name +
+				"\"; rename one of them, or detach the other first",
+		})
+		return
+	}
 	if err := h.projectResourceStore.AttachRepository(projectID, repositoryID); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to attach repository"})
 		return
@@ -458,6 +482,33 @@ func (h Handlers) AttachProjectRepository(w http.ResponseWriter, r *http.Request
 		"url":  item.URL,
 	})
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// repositoryAttachedUnderSameDirectory names a repository already attached to
+// this project whose clone directory is the one this repository would use.
+//
+// The repository itself never clashes with itself: re-attaching one is
+// idempotent, and refusing that would break a client that simply repeats the
+// call.
+func (h Handlers) repositoryAttachedUnderSameDirectory(projectID string, candidate repository.Repository) (string, bool, error) {
+	directory := sanitizeWorkspacePathName(candidate.Name)
+	ids, err := h.projectResourceStore.ListProjectRepositoryIDs(projectID)
+	if err != nil {
+		return "", false, err
+	}
+	for _, id := range ids {
+		if id == candidate.ID {
+			continue
+		}
+		item, found, err := h.repositoryStore.GetByID(id)
+		if err != nil {
+			return "", false, err
+		}
+		if found && sanitizeWorkspacePathName(item.Name) == directory {
+			return item.Name, true, nil
+		}
+	}
+	return "", false, nil
 }
 
 func (h Handlers) DetachProjectRepository(w http.ResponseWriter, r *http.Request) {
