@@ -19,6 +19,18 @@
 # in a job's spec is readable with `kubectl get job -o yaml` by anybody with
 # read access to the namespace, for as long as the job exists.
 #
+# **Re-run this after every Keycloak upgrade.** The export is produced by an
+# init container running Keycloak itself, and the image is read from the live
+# deployment when this script writes the CronJob - so the CronJob keeps the
+# version it was created with. Keycloak refuses to start against a schema newer
+# than itself, so the morning after an upgrade the backup that holds the
+# password hashes fails, and the thing that fails is the one whose absence
+# produces a working platform nobody can sign in to.
+#
+# Found on 2026-12-30: both installations moved to 26.7.5 while their CronJob
+# still named 26.6.2. Nothing reported it, because a CronJob that has not run
+# yet is not a failure.
+#
 # Keep a copy outside the cluster, where the Keycloak admin password is kept.
 # The cluster is what the backup exists to survive, so a key that only lives
 # there is a key you have already lost in the scenario that matters.

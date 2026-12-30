@@ -184,6 +184,37 @@ the realm, so it refuses while one already exists unless
 manifest. It is not replayed automatically: importing a history into a platform
 that already has one interleaves two of them, so it is an operator's decision.
 
+## After a Keycloak upgrade, re-point the identity backup
+
+The identity export is produced by an init container running Keycloak itself.
+The image is read from the live deployment when the CronJob is written, so the
+CronJob keeps the version it was created with — and Keycloak refuses to start
+against a schema newer than itself.
+
+So the morning after a Keycloak upgrade, the backup that holds the password
+hashes fails. It is the one whose absence produces a working platform nobody
+can sign in to, and nothing warns beforehand, because a CronJob that has not
+run yet is not a failure.
+
+```bash
+kubectl -n noryx get cronjob noryx-identity-backup \
+  -o jsonpath='{.spec.jobTemplate.spec.template.spec.initContainers[0].image}'
+kubectl -n noryx get deploy keycloak \
+  -o jsonpath='{.spec.template.spec.containers[0].image}'
+```
+
+The two must match. Re-run `./scripts/ops/backup-identity.sh` to rewrite the
+CronJob from the live deployment, then prove it rather than assume it:
+
+```bash
+kubectl -n noryx create job --from=cronjob/noryx-identity-backup verify-identity
+kubectl -n noryx logs job/verify-identity --all-containers
+```
+
+The last line names the object it shipped and its size. Found on 2026-12-30,
+when both installations had moved to Keycloak 26.7.5 and their CronJobs still
+named 26.6.2.
+
 ## What is not recovered by any of this
 
 - **Object storage contents.** A declared boundary: dataset buckets are
