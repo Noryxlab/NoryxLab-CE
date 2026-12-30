@@ -26,6 +26,25 @@ ROOT = Path(__file__).resolve().parents[2]
 API = ROOT / "deploy/k8s/base/noryx-api.yaml"
 REBUILD = ROOT / "deploy/k8s/base/noryx-environment-rebuild.yaml"
 
+# And everywhere else a version of these images is written down.
+#
+# These are read by somebody installing the platform from the public
+# repository: the documented tags, the per-environment build commands, and the
+# defaults the backend falls back to when nothing is configured. They drifted
+# for months - the docs said `noryx-vscode:0.1.0` and `0.1.2` while the
+# platform started `0.1.9` - and nothing failed, because nothing compared
+# them. An operator following those pages builds and runs an image two years
+# of fixes behind the one the product is tested with.
+DOCUMENTED = [
+    "docs/WORKSPACES.md",
+    "docs/BACKEND_RUNTIME_API.md",
+    "docs/HOW_DATA_LEAVES_A_WORKSPACE.md",
+    "environments/noryx-jupyter/README.md",
+    "environments/noryx-vscode/README.md",
+    "environments/noryx-rstudio/README.md",
+    "backend/internal/config/config.go",
+]
+
 REFERENCE = re.compile(r"[\w.\-]+/noryx-environments/(noryx-[\w\-]+):([\w.\-]+)")
 
 
@@ -57,6 +76,25 @@ def main() -> int:
             problems.append(
                 f"{name}: started as {started[name]}, rebuilt as {tag} - the "
                 f"rebuild refreshes an image nobody runs")
+
+    # Prose that names an old tag on purpose is documentation, not
+    # configuration - the same rule the manifests get above. So only lines
+    # that look like a reference an operator would copy are compared: an
+    # image path with a registry in front of it.
+    for name in DOCUMENTED:
+        path = ROOT / name
+        if not path.exists():
+            problems.append(f"{name}: listed as carrying image versions, and missing")
+            continue
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            match = re.search(r"[\w.-]+/noryx-environments/(noryx-[\w-]+):([\w.-]+)", line)
+            if not match:
+                continue
+            image, tag = match.group(1), match.group(2)
+            if image in started and started[image] != tag:
+                problems.append(
+                    f"{name}:{number}: says {image}:{tag}, the platform starts "
+                    f"{started[image]}")
 
     uncovered = sorted(set(started) - set(refreshed))
 

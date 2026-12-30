@@ -127,9 +127,9 @@ Workspace reverse proxy auth (`/workspaces/{workspaceID}/...`):
 ## Workspace baseline (current)
 
 - kind: `jupyter` or `vscode`
-- Jupyter base image: `harbor.example.local/noryx-environments/noryx-jupyter:0.1.0`
-- VSCode base image: `harbor.example.local/noryx-environments/noryx-vscode:0.1.0`
-- RStudio base image: `harbor.example.local/noryx-environments/noryx-rstudio:0.1.0`
+- Jupyter base image: `harbor.example.local/noryx-environments/noryx-jupyter:0.1.1`
+- VSCode base image: `harbor.example.local/noryx-environments/noryx-vscode:0.1.9`
+- RStudio base image: `harbor.example.local/noryx-environments/noryx-rstudio:0.1.1`
 - runtime pod naming: `wks-<shortid>`
 - resources: requests=limits=`500m` CPU, `512Mi` memory
 - project volume: shared `PersistentVolumeClaim` per project (`longhorn`, `ReadWriteMany`, `10Gi`, mount `/mnt`)

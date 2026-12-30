@@ -60,7 +60,7 @@ So the two menu entries are withdrawn when the image is built, by
   and no image is produced. A patch against code we do not own has to fail
   loudly: the alternative is an image that quietly serves the button again.
 
-Shipped as `noryx-vscode:0.1.5`. The nightly in-cluster rebuild
+Shipped as `noryx-vscode:0.1.9`. The nightly in-cluster rebuild
 (`deploy/k8s/base/noryx-environment-rebuild.yaml`) builds from this repository,
 so an image rebuilt there carries the patch too; the script is not something a
 build host holds locally.

@@ -92,9 +92,9 @@ what the platform prevents.
 
 Default workspace base images:
 
-- `harbor.example.local/noryx-environments/noryx-jupyter:0.1.0`
-- `harbor.example.local/noryx-environments/noryx-vscode:0.1.0`
-- `harbor.example.local/noryx-environments/noryx-rstudio:0.1.0`
+- `harbor.example.local/noryx-environments/noryx-jupyter:0.1.1`
+- `harbor.example.local/noryx-environments/noryx-vscode:0.1.9`
+- `harbor.example.local/noryx-environments/noryx-rstudio:0.1.1`
 
 Configurable with env var:
 

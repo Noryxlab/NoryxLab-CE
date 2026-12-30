@@ -256,15 +256,15 @@ func Load() Config {
 
 	workspaceJupyterImage := os.Getenv("NORYX_WORKSPACE_JUPYTER_IMAGE")
 	if workspaceJupyterImage == "" {
-		workspaceJupyterImage = "harbor.example.local/noryx-environments/noryx-jupyter:0.1.0"
+		workspaceJupyterImage = "harbor.example.local/noryx-environments/noryx-jupyter:0.1.1"
 	}
 	workspaceVSCodeImage := os.Getenv("NORYX_WORKSPACE_VSCODE_IMAGE")
 	if workspaceVSCodeImage == "" {
-		workspaceVSCodeImage = "harbor.example.local/noryx-environments/noryx-vscode:0.1.2"
+		workspaceVSCodeImage = "harbor.example.local/noryx-environments/noryx-vscode:0.1.9"
 	}
 	workspaceRStudioImage := os.Getenv("NORYX_WORKSPACE_RSTUDIO_IMAGE")
 	if workspaceRStudioImage == "" {
-		workspaceRStudioImage = "harbor.example.local/noryx-environments/noryx-rstudio:0.1.0"
+		workspaceRStudioImage = "harbor.example.local/noryx-environments/noryx-rstudio:0.1.1"
 	}
 	// The base for an application or a job with no image of its own. It hosts
 	// no IDE, so it is offered as an environment and never as a workspace.
