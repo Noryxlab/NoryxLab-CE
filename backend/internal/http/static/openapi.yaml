@@ -2495,6 +2495,15 @@ paths:
 
   /api/v1/projects/{projectID}/folders:
     post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path: { type: string, description: 'Path inside the project volume, relative and without a leading slash, for example data/exports.' }
       tags: [Projects]
       summary: Create a folder in the persistent project volume
       parameters:
@@ -5093,6 +5102,25 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, image]
+              properties:
+                projectId: { type: string, description: The project the application belongs to. Its launch right is what is checked. }
+                name: { type: string, description: 'Shown in the console. Defaults to app-<short id>.' }
+                slug: { type: string, description: 'Chosen from the name when omitted. Lowercase letters, digits and hyphens, 2 to 32 characters: it becomes part of the address.' }
+                image: { type: string, description: Container image, with its registry and tag. }
+                command: { type: array, items: { type: string }, description: Overrides the image entrypoint. }
+                args: { type: array, items: { type: string } }
+                port: { type: integer, description: 'The port the application listens on; 9000 when omitted. 1 to 65535.' }
+                hardwareTier: { type: string, description: One of the tiers the installation declares. The default tier is used when omitted. }
+                accessMode: { type: string, description: 'Who may reach it. Changing this is the act reserved to a person on the application''s own screen, under Production.' }
+                allowedUsers: { type: array, items: { type: string } }
+                allowedOrganizations: { type: array, items: { type: string } }
       tags: [Workloads]
       summary: Create App
       operationId: createApp
@@ -5627,6 +5655,25 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, image]
+              properties:
+                projectId: { type: string }
+                name: { type: string, description: 'Defaults to dashboard-<short id>.' }
+                slug: { type: string }
+                image: { type: string }
+                command: { type: array, items: { type: string } }
+                args: { type: array, items: { type: string } }
+                port: { type: integer, description: '9000 when omitted.' }
+                hardwareTier: { type: string }
+                accessMode: { type: string }
+                allowedUsers: { type: array, items: { type: string } }
+                allowedOrganizations: { type: array, items: { type: string } }
       tags: [Workloads]
       summary: Create Dashboard
       operationId: createDashboard
@@ -5672,6 +5719,20 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/dataservices:
     post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [definitionId]
+              properties:
+                name: { type: string }
+                definitionId: { type: string, description: One of the service definitions the installation declares, as listed by GET /api/v1/dataservices/definitions. }
+                database: { type: string }
+                username: { type: string }
+                storageSize: { type: string, description: 'A size with its unit, for example 10Gi.' }
+                hardwareTier: { type: string }
       tags: [Platform]
       summary: Create Data Service
       operationId: createDataService
@@ -6073,6 +6134,20 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, image]
+              properties:
+                projectId: { type: string, description: The project the job runs in. Its data is mounted and its quota is spent. }
+                name: { type: string }
+                image: { type: string, description: Container image, with its registry and tag. }
+                command: { type: array, items: { type: string }, description: 'Overrides the image entrypoint, for example ["sh","-c","ls /mnt | wc -l"].' }
+                args: { type: array, items: { type: string } }
+                hardwareTier: { type: string, description: One of the tiers the installation declares. }
       tags: [Workloads]
       summary: Create Job
       operationId: createJob

@@ -283,3 +283,71 @@ func readAPIDocument(t *testing.T, name string) map[string]map[string]documented
 	}
 	return document.Paths
 }
+
+// What the conversation builds with has to say which fields it expects.
+//
+// The generative-AI surface proposes a call and a person applies it (ADR-064),
+// and the only thing the model has to build that call from is this document:
+// it finds the operation, reads its fields, and fills them in. An operation
+// with no request body documented leaves it guessing, and a guess becomes
+// "POST /api/v1/jobs {}" - refused by the handler with "projectId and image
+// are required", which the person reads as the assistant not working.
+//
+// Measured on 2026-12-30: 113 of the 140 write operations documented no body
+// at all, including apps, jobs and dashboards. Those a project conversation
+// builds with are checked here; the rest are a backlog, not a contract.
+func TestTheBuildOperationsDocumentTheirBody(t *testing.T) {
+	for _, name := range []string{"openapi.yaml", "openapi.public.yaml"} {
+		document := map[string]any{}
+		raw, err := os.ReadFile(filepath.Join("static", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := yaml.Unmarshal(raw, &document); err != nil {
+			t.Fatal(err)
+		}
+		paths, _ := document["paths"].(map[string]any)
+		for _, operation := range []struct{ path, method string }{
+			{"/api/v1/apps", "post"},
+			{"/api/v1/dashboards", "post"},
+			{"/api/v1/jobs", "post"},
+			{"/api/v1/workspaces", "post"},
+			{"/api/v1/dataservices", "post"},
+			{"/api/v1/projects/{projectID}/folders", "post"},
+		} {
+			item, _ := paths[operation.path].(map[string]any)
+			entry, _ := item[operation.method].(map[string]any)
+			if entry == nil {
+				t.Errorf("%s: %s %s is not documented at all", name, operation.method, operation.path)
+				continue
+			}
+			body, _ := entry["requestBody"].(map[string]any)
+			content, _ := body["content"].(map[string]any)
+			json, _ := content["application/json"].(map[string]any)
+			schema, _ := json["schema"].(map[string]any)
+			// A body may be written inline or named in components; both are
+			// documentation, and only the reader cares which.
+			if reference, _ := schema["$ref"].(string); reference != "" {
+				named := strings.TrimPrefix(reference, "#/components/schemas/")
+				components, _ := document["components"].(map[string]any)
+				schemas, _ := components["schemas"].(map[string]any)
+				schema, _ = schemas[named].(map[string]any)
+				if schema == nil {
+					t.Errorf("%s: %s %s names the schema %s, which the document does not define",
+						name, operation.method, operation.path, named)
+					continue
+				}
+			}
+			properties, _ := schema["properties"].(map[string]any)
+			if len(properties) == 0 {
+				t.Errorf("%s: %s %s documents no field, so a conversation can only guess",
+					name, operation.method, operation.path)
+			}
+			// And which of them are not optional: a model told nothing is
+			// required sends the shortest body it can.
+			if required, _ := schema["required"].([]any); len(required) == 0 {
+				t.Errorf("%s: %s %s names no required field", name, operation.method, operation.path)
+			}
+		}
+	}
+}
