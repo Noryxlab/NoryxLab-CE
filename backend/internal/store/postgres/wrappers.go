@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"encoding/json"
+	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/assistant"
 	"github.com/Noryxlab/NoryxLab-CE/backend/internal/domain/classification"
 	"time"
 
@@ -509,4 +510,30 @@ func (s *ClassificationStore) List() ([]classification.Level, error) {
 }
 func (s *ClassificationStore) Upsert(level classification.Level) error {
 	return s.Store.UpsertClassification(level)
+}
+
+// The project surface's threads, narrowed like every other store here: the
+// shared Store carries the methods, the wrapper is what a handler is given.
+type AssistantConversationStore struct{ *Store }
+
+func (s *AssistantConversationStore) ListByProject(userID, projectID string, limit int) ([]assistant.Conversation, error) {
+	return s.Store.ListAssistantConversations(userID, projectID, limit)
+}
+func (s *AssistantConversationStore) GetByID(id string) (assistant.Conversation, bool, error) {
+	return s.Store.GetAssistantConversation(id)
+}
+func (s *AssistantConversationStore) Upsert(item assistant.Conversation) error {
+	return s.Store.UpsertAssistantConversation(item)
+}
+func (s *AssistantConversationStore) AppendMessage(message assistant.Message) error {
+	return s.Store.AppendAssistantMessage(message)
+}
+func (s *AssistantConversationStore) ListMessages(conversationID string, limit int) ([]assistant.Message, error) {
+	return s.Store.ListAssistantMessages(conversationID, limit)
+}
+func (s *AssistantConversationStore) Delete(id string) error {
+	return s.Store.DeleteAssistantConversation(id)
+}
+func (s *AssistantConversationStore) DeleteByProject(projectID string) error {
+	return s.Store.DeleteAssistantConversationsByProject(projectID)
 }

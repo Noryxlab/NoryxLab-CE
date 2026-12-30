@@ -1001,6 +1001,32 @@ func migrationStatements() []string {
 			ON platform_health_events (key) WHERE resolved_at IS NULL`,
 		`CREATE INDEX IF NOT EXISTS platform_health_events_raised_at
 			ON platform_health_events (raised_at DESC)`,
+		// The project surface's conversations (ADR-062).
+		//
+		// Kept rather than held in a process: a conversation is a project
+		// asset, and a surface people work in every day cannot lose their
+		// threads on a restart. What makes that defensible is the deletion
+		// beside it - by the person, and with the project.
+		`CREATE TABLE IF NOT EXISTS assistant_conversations (
+			id TEXT PRIMARY KEY,
+			project_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			title TEXT NOT NULL DEFAULT '',
+			created_at TIMESTAMPTZ NOT NULL,
+			updated_at TIMESTAMPTZ NOT NULL,
+			turns INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX IF NOT EXISTS assistant_conversations_scope
+			ON assistant_conversations (user_id, project_id, updated_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS assistant_messages (
+			id TEXT PRIMARY KEY,
+			conversation_id TEXT NOT NULL,
+			role TEXT NOT NULL,
+			content TEXT NOT NULL,
+			created_at TIMESTAMPTZ NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS assistant_messages_thread
+			ON assistant_messages (conversation_id, created_at)`,
 		`CREATE TABLE IF NOT EXISTS agents (
 			id TEXT PRIMARY KEY,
 			owner_user_id TEXT NOT NULL,
