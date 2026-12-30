@@ -59,7 +59,14 @@ frontend_image="${REGISTRY}/${PROJECT}/noryx-frontend:ce-web-${VERSION}"
 # registry with this script sees the same strings.
 
 echo "==> backend  ${backend_image}"
-docker build \
+# --pull, because the Dockerfiles pin a moving tag.
+#
+# nginx:1.29-alpine and golang:1.26.x are tags, not digests: the intent is "the
+# current patch of that line". A build host is long-lived and reuses whatever
+# it cached the first time, so a frontend built here carried Alpine packages
+# from weeks earlier - 27 HIGH findings already patched upstream, with nothing
+# in the build saying so.
+docker build --pull \
   --platform "${PLATFORM}" \
   --build-arg "NORYX_VERSION=${VERSION}" \
   -t "${backend_image}" \
@@ -67,7 +74,7 @@ docker build \
   "${REPO_ROOT}/backend"
 
 echo "==> frontend ${frontend_image}"
-docker build \
+docker build --pull \
   --platform "${PLATFORM}" \
   --build-arg "NORYX_VERSION=${VERSION}" \
   -t "${frontend_image}" \
