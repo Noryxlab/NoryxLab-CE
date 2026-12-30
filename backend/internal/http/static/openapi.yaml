@@ -2668,6 +2668,12 @@ paths:
 
   /api/v1/workspaces:
     get:
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          description: Restrict the list to one project. Without it the answer covers every project the caller can see.
+          schema: { type: string }
       tags: [Workloads]
       summary: List accessible workspaces
       security:
@@ -5088,6 +5094,12 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/apps:
     get:
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          description: Restrict the list to one project. Without it the answer covers every project the caller can see.
+          schema: { type: string }
       tags: [Workloads]
       summary: List Apps
       operationId: listApps
@@ -5641,6 +5653,12 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/dashboards:
     get:
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          description: Restrict the list to one project. Without it the answer covers every project the caller can see.
+          schema: { type: string }
       tags: [Workloads]
       summary: List Dashboards
       operationId: listDashboards
@@ -6120,6 +6138,12 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/jobs:
     get:
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          description: Restrict the list to one project. Without it the answer covers every project the caller can see.
+          schema: { type: string }
       tags: [Workloads]
       summary: List Jobs
       operationId: listJobs
