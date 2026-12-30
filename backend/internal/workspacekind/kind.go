@@ -46,6 +46,15 @@ type Kind struct {
 	StripProxyPrefix bool
 	// AccessURL is where the browser goes, relative to the platform root.
 	AccessURL func(workspaceID string) string
+	// Headless says this kind has no screen: it is an API that something else
+	// talks to, not a tool somebody opens.
+	//
+	// It exists because leaving AccessURL nil does not mean that - it falls
+	// back to Jupyter's address, which answers 404 and reads to a user as a
+	// broken workspace. A headless kind reports no access address at all, and
+	// every surface that offers to open one already checks for that: an
+	// address it does not have is an action it does not show.
+	Headless bool
 	// DefaultImage names what to run when the caller asked for no image. A
 	// function rather than a string, because the answer is deployment
 	// configuration - one registry on one site, another elsewhere - and a kind

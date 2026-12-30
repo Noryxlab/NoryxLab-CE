@@ -340,8 +340,16 @@ func normalizeWorkspaceKind(raw string) string {
 }
 
 func workspaceAccessURL(kind, workspaceID string) string {
-	if registered, ok := workspacekind.Lookup(kind); ok && registered.AccessURL != nil {
-		return registered.AccessURL(workspaceID)
+	if registered, ok := workspacekind.Lookup(kind); ok {
+		// A kind with no screen reports no address, and the screens that
+		// offer to open a workspace already show nothing without one. Checked
+		// before AccessURL so a headless kind cannot acquire one by accident.
+		if registered.Headless {
+			return ""
+		}
+		if registered.AccessURL != nil {
+			return registered.AccessURL(workspaceID)
+		}
 	}
 	if kind == "vscode" {
 		workspaceQuery := url.QueryEscape(workspaceVSCodeFilePath)
