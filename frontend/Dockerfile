@@ -43,7 +43,21 @@ FROM nginx:1.29-alpine
 # Dockerfile had not changed. Upgrading here means the same Dockerfile can
 # produce different packages on different days, which is the point: this
 # image serves static files, nothing in it is pinned for a reason.
-RUN apk upgrade --no-cache
+# And a build arg, because --no-cache applies to apk's index, not to Docker's
+# layer cache.
+#
+# This line is pure text: as long as the base digest and the command are
+# unchanged, Docker reuses the layer it built the first time, so the "every
+# security fix published" above meant "every fix published on the day this
+# host first built the image". Measured on 2026-12-30: a frontend rebuilt that
+# morning carried libcrypto3 3.5.9-r0 while the repository had 3.5.10-r0 and
+# busybox 1.37.0-r30 against r34 - 27 HIGH findings from a layer months old,
+# produced by a build that pulled a fresh base and reported nothing wrong.
+#
+# Passing a date busts the cache once a day and leaves the npm layers alone,
+# which is the whole reason not to build with --no-cache.
+ARG APK_REFRESH=unset
+RUN echo "apk refresh: ${APK_REFRESH}" && apk upgrade --no-cache
 
 # `auto` forks one worker per host CPU. On high-density Kubernetes workers this
 # can exceed the deliberately small frontend memory limit for a static site.

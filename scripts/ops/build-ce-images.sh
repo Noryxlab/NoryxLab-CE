@@ -74,9 +74,12 @@ docker build --pull \
   "${REPO_ROOT}/backend"
 
 echo "==> frontend ${frontend_image}"
+# APK_REFRESH busts the cache of the apk-upgrade layer once a day; see the
+# comment on it in frontend/Dockerfile.
 docker build --pull \
   --platform "${PLATFORM}" \
   --build-arg "NORYX_VERSION=${VERSION}" \
+  --build-arg "APK_REFRESH=$(date -u +%Y-%m-%d)" \
   -t "${frontend_image}" \
   -f "${REPO_ROOT}/frontend/Dockerfile" \
   "${REPO_ROOT}/frontend"
