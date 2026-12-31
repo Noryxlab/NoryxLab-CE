@@ -14,6 +14,10 @@ Generated from the release journal when a release is cut - do not edit by
 hand. The journal itself lives in the Enterprise repository, which is not
 public; everything it is willing to say in public is here and on the site.
 
+## 0.81.2-ee.1 — 31 December 2026
+
+NoryxLab 0.81.2 keeps a promise the previous release made: the workshop the AI assistant opens to read a project's code now always stops on its own, including when it cannot be asked how idle it is. Asking what runs in a project answers again. And the security scanning now runs on a clock and covers the images an installation actually serves, not only the ones the build just produced.
+
 ## 0.81.1-ee.1 — 30 December 2026
 
 NoryxLab 0.81.1 names the project assistant what it is - the AI assistant - and ships the Keycloak and PostgreSQL versions that 0.81.0 fixed, so a fresh installation deploys them too.
