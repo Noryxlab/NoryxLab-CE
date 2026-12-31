@@ -46,6 +46,37 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # La console d'administration Keycloak n'est pas joignable du dehors.
+    #
+    # Le royaume master possede toutes les identites de l'installation, donc
+    # tous les projets, donc les donnees. Mesure sur trois installations le
+    # 31/12/2026 : la console repondait 200 depuis n'importe ou, et la
+    # protection anti-bourrinage du royaume master etait desactivee - devinette
+    # de mot de passe illimitee contre le seul compte qui possede tout. La
+    # protection est activee depuis ; ceci est la seconde serrure.
+    #
+    # Refus net plutot que filtrage par adresse : le vrai client n'est pas
+    # propage jusqu'a Traefik - le journal d'audit enregistre des adresses de
+    # pod - donc une liste d'adresses autorisees laisserait tout passer en
+    # croyant filtrer. La liste 127.0.0.1/32 EST ce refus, ecrite avec un
+    # intergiciel que Traefik supporte.
+    #
+    # Le backend parle a Keycloak par le service interne
+    # http://keycloak:8080/auth : cette regle ne lui retire rien, verifie en
+    # appelant /api/v1/admin/organizations apres l'avoir posee.
+    #
+    # Pour atteindre la console quand on en a besoin :
+    #   kubectl -n noryx port-forward deploy/keycloak 8080:8080
+    #   puis http://127.0.0.1:8080/auth/admin/
+    - match: Host(`datalab.example.local`) && (PathPrefix(`/auth/admin`) || PathPrefix(`/auth/realms/master`))
+      kind: Rule
+      priority: 100
+      middlewares:
+        - name: keycloak-admin-refuse
+        - name: noryx-security-headers
+      services:
+        - name: keycloak
+          port: 8080
     - match: Host(`datalab.example.local`) && PathPrefix(`/auth`)
       kind: Rule
       middlewares:
@@ -81,3 +112,18 @@ spec:
   # configuring a resolver that would compete with it.
   tls:
     certResolver: le
+---
+# L'intergiciel de refus, ci-dessus.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak-admin-refuse
+  namespace: noryx
+spec:
+  # ipWhiteList et non ipAllowList : le nom a change dans Traefik v3, et les
+  # installations tournent la v2 bundlee par k3s v1.30.2. Pose avec le nouveau
+  # nom, l'objet est refuse a la creation - "unknown field spec.ipAllowList" -
+  # ce qui est au moins bruyant.
+  ipWhiteList:
+    sourceRange:
+      - 127.0.0.1/32
