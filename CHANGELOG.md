@@ -14,6 +14,10 @@ Generated from the release journal when a release is cut - do not edit by
 hand. The journal itself lives in the Enterprise repository, which is not
 public; everything it is willing to say in public is here and on the site.
 
+## 0.82.0-ee.1 — 1 January 2027
+
+NoryxLab 0.82.0 signs every image it publishes: one command and a public key tell you an image was built by its publisher and not pushed by somebody else under the same name - and it works on an air-gapped installation, which is where that question matters most. It also closes a hole found on our own installations: Keycloak's administration console was reachable from the internet with brute-force protection off on the administrators' realm.
+
 ## 0.81.2-ee.1 — 31 December 2026
 
 NoryxLab 0.81.2 keeps a promise the previous release made: the workshop the AI assistant opens to read a project's code now always stops on its own, including when it cannot be asked how idle it is. Asking what runs in a project answers again. And the security scanning now runs on a clock and covers the images an installation actually serves, not only the ones the build just produced.
