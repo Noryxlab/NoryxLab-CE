@@ -100,6 +100,35 @@ printf 'Realm %s: brute force detection on (%s attempts), password policy set.\n
 printf 'Sessions: %sh idle, %sh maximum, access token %s min.\n' \
   "$((SESSION_IDLE_SECONDS / 3600))" "$((SESSION_MAX_SECONDS / 3600))" "$((ACCESS_TOKEN_SECONDS / 60))"
 
+# And the master realm, which this script used to walk straight past.
+#
+# It logs in through `master` on every run and hardened only the platform
+# realm, so on three installations measured on 2026-12-31 the users were
+# protected and the administrators were not: `bruteForceProtected` was false
+# on `master` while its console answered 200 from the internet, with no rate
+# limiting in front. Unlimited online password guessing against the one
+# account that owns every identity - therefore every project, therefore the
+# data.
+#
+# Temporary lockout here too, and for a sharper reason than above: an
+# installation often has a single administrator, so a permanent lockout on
+# that account shuts out the only person who could lift it.
+#
+# The other half of this is an ingress rule that keeps `/auth/admin` and
+# `/auth/realms/master` off the internet - see deploy/k8s/base/noryx-api-ingressroute.yaml
+# and docs/KEYCLOAK_SETUP.md. A realm hardened behind an exposed console is
+# better than nothing and is not the posture to ship.
+"$KC" update realms/master --config "$CFG" \
+  -s bruteForceProtected=true \
+  -s permanentLockout=false \
+  -s failureFactor="$FAILURE_FACTOR" \
+  -s waitIncrementSeconds=60 \
+  -s maxFailureWaitSeconds=900 \
+  -s maxDeltaTimeSeconds=43200 \
+  -s quickLoginCheckMilliSeconds=1000 \
+  -s minimumQuickLoginWaitSeconds=60 >/dev/null
+printf 'Realm master: brute force detection on (%s attempts), temporary lockout.\n' "$FAILURE_FACTOR"
+
 
 # Keycloak binds its `organization` client scope as *optional*, so the claim
 # only appears when a client asks for it by name. The interface asks for

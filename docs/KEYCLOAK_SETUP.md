@@ -58,6 +58,54 @@ Major Keycloak upgrades require a full database backup and all old Keycloak
 nodes to be stopped before the new version migrates the schema. The schema is
 not backward compatible after migration.
 
+## Hardening the master realm, and keeping its console off the internet
+
+Two things, and neither is optional on an installation reachable from outside.
+
+**`scripts/keycloak/harden-realm.sh` now hardens `master` as well as the
+platform realm.** It always logged in through `master` and walked straight
+past it, which is why the users were protected and the administrators were
+not. Re-run it on any installation created before `0.82.0`, and again after
+restoring the identity database:
+
+```bash
+NS=noryx ./scripts/keycloak/harden-realm.sh
+```
+
+Temporary lockout only, on both realms: an installation often has a single
+administrator, and a permanent lockout on that account shuts out the only
+person who can lift it.
+
+Measured on three installations on 2026-12-31: the `master` realm had
+brute-force protection **disabled** while its console answered `200` from
+anywhere, with no rate limiting in front. That is unlimited online password
+guessing against the one account that owns every identity — therefore every
+project, therefore the data. The `noryx` realm had been protected all along;
+`master` was the one nobody looked at, because nobody signs into it daily.
+
+**The console itself is blocked at the ingress**, by a route in
+`deploy/k8s/base/noryx-api-ingressroute.yaml` that covers `/auth/admin` and
+`/auth/realms/master`. Check it after any change to the ingress:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://<host>/auth/admin/master/console/
+```
+
+`403` or `404` is what you want. `200` means the rule is not in place.
+
+Reaching the console when you need it, from a machine that can see the
+cluster:
+
+```bash
+kubectl -n noryx port-forward deploy/keycloak 8080:8080
+# then http://127.0.0.1:8080/auth/admin/
+```
+
+The platform is unaffected by the block: the backend talks to Keycloak over
+the in-cluster service `http://keycloak:8080/auth`, never through the public
+hostname. Confirm with `GET /api/v1/admin/organizations`, which goes through
+Keycloak's admin API, after applying the rule.
+
 ## API auth config
 
 `noryx-api` expects:
