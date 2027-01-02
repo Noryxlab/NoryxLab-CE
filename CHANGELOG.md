@@ -14,6 +14,10 @@ Generated from the release journal when a release is cut - do not edit by
 hand. The journal itself lives in the Enterprise repository, which is not
 public; everything it is willing to say in public is here and on the site.
 
+## 0.82.1-ee.1 — 2 January 2027
+
+NoryxLab 0.82.1 fixes a defect the previous release exposed: the platform asked Keycloak for a new token before every administrative call, and Keycloak treated the burst as credential stuffing - disabling the account for a minute and leaving the nightly backup unable to confirm it was complete. The token is now kept for its lifetime.
+
 ## 0.82.0-ee.1 — 1 January 2027
 
 NoryxLab 0.82.0 signs every image it publishes: one command and a public key tell you an image was built by its publisher and not pushed by somebody else under the same name - and it works on an air-gapped installation, which is where that question matters most. It also closes a hole found on our own installations: Keycloak's administration console was reachable from the internet with brute-force protection off on the administrators' realm.
