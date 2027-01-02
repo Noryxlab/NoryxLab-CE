@@ -118,6 +118,23 @@ printf 'Sessions: %sh idle, %sh maximum, access token %s min.\n' \
 # `/auth/realms/master` off the internet - see deploy/k8s/base/noryx-api-ingressroute.yaml
 # and docs/KEYCLOAK_SETUP.md. A realm hardened behind an exposed console is
 # better than nothing and is not the posture to ship.
+# Sans le controle des « connexions trop rapprochees », contrairement au
+# royaume des utilisateurs.
+#
+# Ce controle desactive un compte une minute quand deux connexions REUSSIES
+# du meme utilisateur se suivent a moins d'une seconde. Sur un royaume
+# d'humains c'est un signal de bourrinage ; sur `master`, le seul utilisateur
+# est le compte de service de la plateforme, qui enchaine legitimement
+# plusieurs appels d'administration dans la meme milliseconde.
+#
+# Pose le 31/12/2026, il a desactive ce compte soixante secondes trois nuits
+# de suite : le controle de sauvegarde ne pouvait plus compter les
+# utilisateurs et se declarait incomplet, par courriel, a 2 h du matin. La
+# cause de fond - un jeton redemande a chaque appel - est corrigee dans
+# `internal/iam/keycloak`, et ce reglage reste neutralise parce qu'il protege
+# des humains d'une attaque qu'un compte de service ne subit pas.
+#
+# Le comptage des echecs, lui, reste actif : c'est la protection qui compte.
 "$KC" update realms/master --config "$CFG" \
   -s bruteForceProtected=true \
   -s permanentLockout=false \
@@ -125,8 +142,7 @@ printf 'Sessions: %sh idle, %sh maximum, access token %s min.\n' \
   -s waitIncrementSeconds=60 \
   -s maxFailureWaitSeconds=900 \
   -s maxDeltaTimeSeconds=43200 \
-  -s quickLoginCheckMilliSeconds=1000 \
-  -s minimumQuickLoginWaitSeconds=60 >/dev/null
+  -s quickLoginCheckMilliSeconds=0 >/dev/null
 printf 'Realm master: brute force detection on (%s attempts), temporary lockout.\n' "$FAILURE_FACTOR"
 
 

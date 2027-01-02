@@ -30,6 +30,21 @@ type Client struct {
 	http          *http.Client
 	membershipMu  sync.Mutex
 	memberships   map[string]cachedMembership
+	// Le jeton d'administration, garde jusqu'a peu avant son expiration.
+	//
+	// Chaque appel d'administration en demandait un nouveau - une connexion
+	// par mot de passe a Keycloak avant chaque lecture. Le controle de
+	// sauvegarde en enchaine plusieurs dans la meme milliseconde, et
+	// Keycloak tient deux connexions reussies du meme utilisateur a moins
+	// d'une seconde pour du bourrinage : il a desactive le compte soixante
+	// secondes, trois nuits de suite, et la sauvegarde s'est declaree
+	// incomplete faute de pouvoir compter les utilisateurs.
+	//
+	// Le defaut n'etait pas le reglage de Keycloak : c'etait de se
+	// reconnecter a chaque appel.
+	tokenMu      sync.Mutex
+	token        string
+	tokenExpires time.Time
 }
 
 type User struct {
@@ -660,6 +675,11 @@ func IsNotFound(err error) bool {
 }
 
 func (c *Client) adminToken() (string, error) {
+	c.tokenMu.Lock()
+	defer c.tokenMu.Unlock()
+	if c.token != "" && time.Now().Before(c.tokenExpires) {
+		return c.token, nil
+	}
 	form := url.Values{}
 	form.Set("grant_type", "password")
 	form.Set("client_id", "admin-cli")
@@ -686,12 +706,23 @@ func (c *Client) adminToken() (string, error) {
 
 	var tokenResp struct {
 		AccessToken string `json:"access_token"`
+		ExpiresIn   int    `json:"expires_in"`
 	}
 	if err := json.Unmarshal(body, &tokenResp); err != nil {
 		return "", err
 	}
 	if tokenResp.AccessToken == "" {
 		return "", fmt.Errorf("missing access_token in keycloak token response")
+	}
+	// Garde avec une marge : un jeton utilise a la seconde ou il expire est
+	// refuse par le serveur, et l'appelant ne saurait pas distinguer cela
+	// d'un droit manquant. Trente secondes suffisent largement, et un jeton
+	// dont Keycloak ne donne pas la duree n'est pas garde du tout.
+	if tokenResp.ExpiresIn > 60 {
+		c.token = tokenResp.AccessToken
+		c.tokenExpires = time.Now().Add(time.Duration(tokenResp.ExpiresIn-30) * time.Second)
+	} else {
+		c.token, c.tokenExpires = "", time.Time{}
 	}
 	return tokenResp.AccessToken, nil
 }
